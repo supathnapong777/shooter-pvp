@@ -67,6 +67,7 @@ export class RemotePlayerMesh {
     this.id = playerData.id;
     this.operatorId = playerData.operatorId;
     this.isFriendly = isFriendly;
+    this.activeWeaponType = null;
 
     this.root = new THREE.Group();
     this.bodyGroup = new THREE.Group();
@@ -99,6 +100,8 @@ export class RemotePlayerMesh {
     const visorMat = makeMat(0x111827, 0.25, 0.8);
     const teamMat = makeMat(teamHex, 0.4, 0.2);
     const gunMat = makeMat(0x1f2428, 0.45, 0.7);
+    this._gunMat = gunMat;
+    this._bladeMat = makeMat(0xcbd5e1, 0.25, 0.9);
 
     // Legs
     this.legL = new THREE.Group();
@@ -161,11 +164,10 @@ export class RemotePlayerMesh {
     armR.rotation.x = Math.PI / 3;
     this.torso.add(armR);
 
-    // Operator Weapon model in hands
-    const gunLen = op.weapon.type === 'sniper' ? 1.15 : op.weapon.type === 'lmg' ? 0.92 : op.weapon.type === 'smg' || op.weapon.type === 'pdw' ? 0.58 : 0.78;
-    const gun = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.12, gunLen), gunMat);
-    gun.position.set(0.16, 0.04, -0.45);
-    this.torso.add(gun);
+    // Operator Weapon model in hands (swaps dynamically between Primary / Pistol / Knife)
+    this.weaponHolder = new THREE.Group();
+    this.torso.add(this.weaponHolder);
+    this._setWeaponVisual(p.activeWeaponType || op.weapon.type);
 
     // Head + Combat Helmet + Visor
     this.head = new THREE.Group();
@@ -221,7 +223,34 @@ export class RemotePlayerMesh {
     this.root.add(this.nameplate);
   }
 
+  _setWeaponVisual(weaponType) {
+    if (this.activeWeaponType === weaponType) return;
+    this.activeWeaponType = weaponType;
+    while (this.weaponHolder.children.length > 0) {
+      this.weaponHolder.remove(this.weaponHolder.children[0]);
+    }
+    if (weaponType === 'melee') {
+      const blade = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.06, 0.34), this._bladeMat);
+      blade.position.set(0.24, 0.02, -0.34);
+      this.weaponHolder.add(blade);
+    } else if (weaponType && weaponType.startsWith('pistol')) {
+      const len = weaponType === 'pistol_suppressed' ? 0.44 : 0.3;
+      const gun = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.09, len), this._gunMat);
+      gun.position.set(0.18, 0.04, -0.36);
+      this.weaponHolder.add(gun);
+    } else {
+      const gunLen =
+        weaponType === 'sniper' ? 1.15 : weaponType === 'lmg' ? 0.92 : weaponType === 'smg' || weaponType === 'pdw' ? 0.58 : 0.78;
+      const gun = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.12, gunLen), this._gunMat);
+      gun.position.set(0.16, 0.04, -0.45);
+      this.weaponHolder.add(gun);
+    }
+  }
+
   updateFromServer(p, isFriendly, thermalRevealed, dt) {
+    if (p.activeWeaponType) {
+      this._setWeaponVisual(p.activeWeaponType);
+    }
     this.targetPos.set(p.x, p.y, p.z);
     this.targetYaw = p.yaw || 0;
 

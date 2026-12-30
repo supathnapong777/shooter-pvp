@@ -90,6 +90,16 @@ export class TacticalAudio {
       peak = 0.36 * atten;
       freqStart = 2300;
       freqEnd = 420;
+    } else if (weaponType === 'pistol') {
+      dur = 0.11;
+      peak = 0.42 * atten;
+      freqStart = 2200;
+      freqEnd = 360;
+    } else if (weaponType === 'deagle') {
+      dur = 0.25;
+      peak = 0.74 * atten;
+      freqStart = 1700;
+      freqEnd = 155;
     } else if (weaponType === 'turret') {
       dur = 0.08;
       peak = 0.3 * atten;
@@ -199,22 +209,53 @@ export class TacticalAudio {
     if (atten <= 0.02) return;
     const now = this.ctx.currentTime;
 
-    if (kind === 'c4' || kind === 'deployable_break') {
-      const dur = kind === 'c4' ? 0.95 : 0.35;
+    if (kind === 'c4' || kind === 'frag' || kind === 'deployable_break') {
+      const isBig = kind === 'c4' || kind === 'frag';
+      const dur = isBig ? 0.9 : 0.35;
       const src = this.ctx.createBufferSource();
       src.buffer = this.noiseBuffer;
       const filter = this.ctx.createBiquadFilter();
       filter.type = 'lowpass';
-      filter.frequency.setValueAtTime(750, now);
+      filter.frequency.setValueAtTime(780, now);
       filter.frequency.exponentialRampToValueAtTime(65, now + dur);
       const gain = this.ctx.createGain();
-      gain.gain.setValueAtTime((kind === 'c4' ? 0.95 : 0.45) * atten, now);
+      gain.gain.setValueAtTime((isBig ? 0.92 : 0.45) * atten, now);
       gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
       src.connect(filter);
       filter.connect(gain);
       gain.connect(this.masterGain);
       src.start(now);
       src.stop(now + dur);
+    } else if (kind === 'smoke') {
+      const src = this.ctx.createBufferSource();
+      src.buffer = this.noiseBuffer;
+      const filter = this.ctx.createBiquadFilter();
+      filter.type = 'bandpass';
+      filter.frequency.setValueAtTime(2200, now);
+      filter.frequency.exponentialRampToValueAtTime(900, now + 0.9);
+      const gain = this.ctx.createGain();
+      gain.gain.setValueAtTime(0.32 * atten, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.95);
+      src.connect(filter);
+      filter.connect(gain);
+      gain.connect(this.masterGain);
+      src.start(now);
+      src.stop(now + 0.96);
+    } else if (kind === 'incendiary') {
+      const src = this.ctx.createBufferSource();
+      src.buffer = this.noiseBuffer;
+      const filter = this.ctx.createBiquadFilter();
+      filter.type = 'bandpass';
+      filter.frequency.setValueAtTime(900, now);
+      filter.frequency.exponentialRampToValueAtTime(340, now + 0.7);
+      const gain = this.ctx.createGain();
+      gain.gain.setValueAtTime(0.55 * atten, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.72);
+      src.connect(filter);
+      filter.connect(gain);
+      gain.connect(this.masterGain);
+      src.start(now);
+      src.stop(now + 0.75);
     } else if (kind === 'flashbang') {
       const src = this.ctx.createBufferSource();
       src.buffer = this.noiseBuffer;
@@ -250,6 +291,64 @@ export class TacticalAudio {
       o.start(now);
       o.stop(now + 0.6);
     }
+  }
+
+  playMelee(hit = false, dist = 0) {
+    if (!this.ctx || !this.noiseBuffer) return;
+    const atten = this._gainForDist(dist, 24);
+    if (atten <= 0.02) return;
+    const now = this.ctx.currentTime;
+    const src = this.ctx.createBufferSource();
+    src.buffer = this.noiseBuffer;
+    const filter = this.ctx.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.frequency.setValueAtTime(hit ? 1400 : 2600, now);
+    filter.frequency.exponentialRampToValueAtTime(hit ? 380 : 620, now + 0.12);
+    const gain = this.ctx.createGain();
+    gain.gain.setValueAtTime((hit ? 0.45 : 0.25) * atten, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
+    src.connect(filter);
+    filter.connect(gain);
+    gain.connect(this.masterGain);
+    src.start(now);
+    src.stop(now + 0.14);
+  }
+
+  playWeaponSwitch() {
+    if (!this.ctx) return;
+    const now = this.ctx.currentTime;
+    const o = this.ctx.createOscillator();
+    const g = this.ctx.createGain();
+    o.type = 'triangle';
+    o.frequency.setValueAtTime(320, now);
+    o.frequency.exponentialRampToValueAtTime(580, now + 0.06);
+    g.gain.setValueAtTime(0.11, now);
+    g.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
+    o.connect(g);
+    g.connect(this.masterGain);
+    o.start(now);
+    o.stop(now + 0.075);
+  }
+
+  playGrenadeThrow(dist = 0) {
+    if (!this.ctx || !this.noiseBuffer) return;
+    const atten = this._gainForDist(dist, 28);
+    if (atten <= 0.02) return;
+    const now = this.ctx.currentTime;
+    const src = this.ctx.createBufferSource();
+    src.buffer = this.noiseBuffer;
+    const filter = this.ctx.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.frequency.setValueAtTime(1600, now);
+    filter.frequency.exponentialRampToValueAtTime(500, now + 0.14);
+    const gain = this.ctx.createGain();
+    gain.gain.setValueAtTime(0.22 * atten, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+    src.connect(filter);
+    filter.connect(gain);
+    gain.connect(this.masterGain);
+    src.start(now);
+    src.stop(now + 0.16);
   }
 
   playFlashRing(intensity = 0.8) {

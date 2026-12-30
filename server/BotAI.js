@@ -31,6 +31,7 @@ export function createBotState() {
     reactionTimer: 0,
     targetId: null,
     skillThinkTimer: 1.5 + Math.random() * 2.5,
+    grenadeThinkTimer: 3.0 + Math.random() * 4.0,
     aimYawOffset: 0,
     aimPitchOffset: 0,
     aimJitterTimer: 0,
@@ -47,6 +48,7 @@ export function updateBotAI(bot, dt, game) {
   if (!bot.alive || !bot.botState) return;
   const st = bot.botState;
   const op = getOperator(bot.operatorId);
+  const w = game.getActiveWeapon(bot);
   const dynamicBoxes = game.getShieldCollisionBoxes();
   const smokes = game.getActiveSmokes();
 
@@ -86,7 +88,7 @@ export function updateBotAI(bot, dt, game) {
   st.aimJitterTimer -= dt;
   if (st.aimJitterTimer <= 0) {
     st.aimJitterTimer = 0.28 + Math.random() * 0.25;
-    const baseErr = op.weapon.type === 'sniper' ? 0.035 : 0.065;
+    const baseErr = w.type === 'sniper' ? 0.035 : 0.065;
     const flashErr = isFlashed ? 0.35 : 0;
     st.aimYawOffset = (Math.random() - 0.5) * (baseErr + flashErr) * 2;
     st.aimPitchOffset = (Math.random() - 0.5) * (baseErr * 0.8 + flashErr) * 2;
@@ -144,7 +146,7 @@ export function updateBotAI(bot, dt, game) {
 
     // Tactical spacing based on weapon type
     const preferredDist =
-      op.weapon.type === 'shotgun' ? 8 : op.weapon.type === 'sniper' ? 28 : op.weapon.type === 'smg' || op.weapon.type === 'pdw' ? 14 : 20;
+      w.type === 'shotgun' ? 8 : w.type === 'sniper' ? 28 : w.type === 'smg' || w.type === 'pdw' || w.slot === 'secondary' ? 14 : 20;
 
     const dirX = dx / horizDist;
     const dirZ = dz / horizDist;
@@ -159,6 +161,14 @@ export function updateBotAI(bot, dt, game) {
     moveX = dirX * forwardFactor + rightX * strafeFactor;
     moveZ = dirZ * forwardFactor + rightZ * strafeFactor;
 
+    // Swap to sidearm mid-fight if primary runs dry at close-mid range
+    if (bot.activeSlot === 'primary' && bot.primaryAmmo <= 0 && bot.secondaryAmmo > 0 && horizDist < 22) {
+      bot.activeSlot = 'secondary';
+      bot.reloading = false;
+      bot.reloadTimer = 0;
+      game.syncActiveAmmo(bot);
+    }
+
     // Fire when aimed roughly at target and reaction done
     if (st.reactionTimer <= 0 && Math.abs(yawDiff) < 0.28) {
       if (bot.ammo <= 0 && !bot.reloading) {
@@ -170,10 +180,23 @@ export function updateBotAI(bot, dt, game) {
         }
       }
     }
+
+    // Occasional tactical grenade toss
+    st.grenadeThinkTimer -= dt;
+    if (st.grenadeThinkTimer <= 0) {
+      st.grenadeThinkTimer = 4.5 + Math.random() * 5.0;
+      if (bot.grenadeCount > 0 && bot.grenadeCooldown <= 0 && horizDist >= 7 && horizDist <= 22 && Math.random() < 0.45) {
+        game.handleThrowGrenade(bot, bot.yaw, Math.max(0.1, bot.pitch + 0.16));
+      }
+    }
   } else {
     st.targetId = null;
 
-    // Reload if magazine is less than half full while out of combat
+    // Return to primary weapon out of combat & reload if below half
+    if (bot.activeSlot === 'secondary' && !bot.reloading) {
+      bot.activeSlot = 'primary';
+      game.syncActiveAmmo(bot);
+    }
     if (!bot.reloading && bot.ammo < Math.floor(bot.maxAmmo * 0.5)) {
       game.startReload(bot);
     }

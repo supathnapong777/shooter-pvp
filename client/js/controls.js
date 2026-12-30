@@ -22,6 +22,7 @@ export class FPSControls {
     this.mouseDownLeft = false;
     this.mouseDownRight = false;
     this.justClickedLeft = false;
+    this.lastWheelSwitchAt = 0;
 
     this._bindEvents();
   }
@@ -87,6 +88,20 @@ export class FPSControls {
       if (this.locked) e.preventDefault();
     });
 
+    window.addEventListener(
+      'wheel',
+      (e) => {
+        if (!this.locked) return;
+        const now = performance.now();
+        if (now - this.lastWheelSwitchAt < 150) return;
+        if (Math.abs(e.deltaY) > 4) {
+          this.lastWheelSwitchAt = now;
+          this.callbacks.onSwitchWeapon?.('toggle');
+        }
+      },
+      { passive: true }
+    );
+
     document.addEventListener('keydown', (e) => {
       if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT')) return;
 
@@ -136,6 +151,16 @@ export class FPSControls {
         case 'KeyE':
         case 'KeyQ':
           if (!e.repeat) this.callbacks.onSkill?.();
+          break;
+        case 'Digit1':
+          if (!e.repeat) this.callbacks.onSwitchWeapon?.('primary');
+          break;
+        case 'Digit2':
+          if (!e.repeat) this.callbacks.onSwitchWeapon?.('secondary');
+          break;
+        case 'KeyG':
+        case 'Digit3':
+          if (!e.repeat) this.callbacks.onThrowGrenade?.();
           break;
       }
     });

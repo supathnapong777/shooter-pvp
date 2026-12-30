@@ -13,6 +13,13 @@ import {
   SPRINT_MULTIPLIER,
 } from '../shared/constants.js';
 import { OPERATORS, getOperator } from '../shared/operators.js';
+import {
+  SECONDARY_WEAPONS,
+  GRENADES,
+  getPrimaryWeapon,
+  getSecondaryWeapon,
+  getGrenade,
+} from '../shared/weapons.js';
 import { MAP_DATA } from '../shared/mapData.js';
 import {
   stepPlayerPhysics,
@@ -128,8 +135,27 @@ export class GameServer {
     };
   }
 
-  createPlayerObj({ id, name, isBot, operatorId, team }) {
+  getActiveWeapon(player) {
+    return player.activeSlot === 'secondary'
+      ? getSecondaryWeapon(player.secondaryId)
+      : getPrimaryWeapon(player.primaryId);
+  }
+
+  syncActiveAmmo(player) {
+    if (player.activeSlot === 'secondary') {
+      player.ammo = player.secondaryAmmo;
+      player.maxAmmo = player.secondaryMaxAmmo;
+    } else {
+      player.ammo = player.primaryAmmo;
+      player.maxAmmo = player.primaryMaxAmmo;
+    }
+  }
+
+  createPlayerObj({ id, name, isBot, operatorId, primaryId, secondaryId, grenadeId, team }) {
     const op = getOperator(operatorId);
+    const primary = getPrimaryWeapon(primaryId || op.defaultPrimaryId);
+    const secondary = getSecondaryWeapon(secondaryId || op.defaultSecondaryId);
+    const grenade = getGrenade(grenadeId || op.defaultGrenadeId);
     const sp = this.pickSpawn(team, id);
     return {
       id,
@@ -138,6 +164,13 @@ export class GameServer {
       team,
       operatorId: op.id,
       pendingOperatorId: null,
+      primaryId: primary.id,
+      pendingPrimaryId: null,
+      secondaryId: secondary.id,
+      pendingSecondaryId: null,
+      grenadeId: grenade.id,
+      pendingGrenadeId: null,
+      activeSlot: 'primary',
       x: sp.x,
       y: sp.y,
       z: sp.z,
@@ -154,11 +187,19 @@ export class GameServer {
       alive: true,
       respawnTimer: 0,
       spawnProtTimer: SPAWN_PROTECTION_TIME,
-      ammo: op.weapon.magSize,
-      maxAmmo: op.weapon.magSize,
+      primaryAmmo: primary.magSize,
+      primaryMaxAmmo: primary.magSize,
+      secondaryAmmo: secondary.magSize,
+      secondaryMaxAmmo: secondary.magSize,
+      ammo: primary.magSize,
+      maxAmmo: primary.magSize,
       reloading: false,
       reloadTimer: 0,
       nextShotAt: 0,
+      weaponSwitchLockUntil: 0,
+      grenadeCount: grenade.maxCount,
+      maxGrenades: grenade.maxCount,
+      grenadeCooldown: 0,
       skillCooldown: 0,
       skillActiveTimer: 0,
       adrenalineTimer: 0,
@@ -168,6 +209,7 @@ export class GameServer {
       flashTimer: 0,
       flashIntensity: 0,
       empTimer: 0,
+      burnTimer: 0,
       kills: 0,
       deaths: 0,
       streak: 0,
@@ -185,7 +227,22 @@ export class GameServer {
       player.operatorId = getOperator(player.pendingOperatorId).id;
       player.pendingOperatorId = null;
     }
+    if (player.pendingPrimaryId) {
+      player.primaryId = getPrimaryWeapon(player.pendingPrimaryId).id;
+      player.pendingPrimaryId = null;
+    }
+    if (player.pendingSecondaryId) {
+      player.secondaryId = getSecondaryWeapon(player.pendingSecondaryId).id;
+      player.pendingSecondaryId = null;
+    }
+    if (player.pendingGrenadeId) {
+      player.grenadeId = getGrenade(player.pendingGrenadeId).id;
+      player.pendingGrenadeId = null;
+    }
     const op = getOperator(player.operatorId);
+    const primary = getPrimaryWeapon(player.primaryId);
+    const secondary = getSecondaryWeapon(player.secondaryId);
+    const grenade = getGrenade(player.grenadeId);
     const sp = this.pickSpawn(player.team, player.id);
 
     player.x = sp.x;
@@ -202,8 +259,15 @@ export class GameServer {
     player.alive = true;
     player.respawnTimer = 0;
     player.spawnProtTimer = SPAWN_PROTECTION_TIME;
-    player.ammo = op.weapon.magSize;
-    player.maxAmmo = op.weapon.magSize;
+    player.activeSlot = 'primary';
+    player.primaryAmmo = primary.magSize;
+    player.primaryMaxAmmo = primary.magSize;
+    player.secondaryAmmo = secondary.magSize;
+    player.secondaryMaxAmmo = secondary.magSize;
+    this.syncActiveAmmo(player);
+    player.grenadeCount = grenade.maxCount;
+    player.maxGrenades = grenade.maxCount;
+    player.grenadeCooldown = 0;
     player.reloading = false;
     player.reloadTimer = 0;
     player.adrenalineTimer = 0;
@@ -213,6 +277,7 @@ export class GameServer {
     player.flashTimer = 0;
     player.flashIntensity = 0;
     player.empTimer = 0;
+    player.burnTimer = 0;
     player.skillActiveTimer = 0;
     player.streak = 0;
 
@@ -224,6 +289,10 @@ export class GameServer {
         z: player.z,
         yaw: player.yaw,
         operatorId: player.operatorId,
+        primaryId: player.primaryId,
+        secondaryId: player.secondaryId,
+        grenadeId: player.grenadeId,
+        activeSlot: player.activeSlot,
       });
     }
   }
@@ -248,6 +317,9 @@ export class GameServer {
       name: joinMsg.name || `OPERATIVE-${Math.floor(10 + Math.random() * 89)}`,
       isBot: false,
       operatorId: joinMsg.operatorId || 'striker',
+      primaryId: joinMsg.primaryId,
+      secondaryId: joinMsg.secondaryId,
+      grenadeId: joinMsg.grenadeId,
       team,
     });
 
@@ -262,6 +334,10 @@ export class GameServer {
       botCount: this.targetBotCount,
       team: player.team,
       operatorId: player.operatorId,
+      primaryId: player.primaryId,
+      secondaryId: player.secondaryId,
+      grenadeId: player.grenadeId,
+      activeSlot: player.activeSlot,
       x: player.x,
       y: player.y,
       z: player.z,
@@ -354,11 +430,16 @@ export class GameServer {
 
       const id = makeId('bot');
       const team = this.pickTeam();
+      const randSec = SECONDARY_WEAPONS[Math.floor(Math.random() * (SECONDARY_WEAPONS.length - 1))];
+      const randGren = GRENADES[Math.floor(Math.random() * GRENADES.length)];
       const bot = this.createPlayerObj({
         id,
         name: getBotCallsign(currentBots.length),
         isBot: true,
         operatorId: chosenOp.id,
+        primaryId: chosenOp.defaultPrimaryId,
+        secondaryId: randSec.id,
+        grenadeId: randGren.id,
         team,
       });
       this.players.set(id, bot);
@@ -479,8 +560,14 @@ export class GameServer {
         player.lastInputAt = now;
 
         const op = getOperator(player.operatorId);
+        const w = this.getActiveWeapon(player);
         const maxSpeed =
-          BASE_MOVE_SPEED * op.speedMult * SPRINT_MULTIPLIER * (player.adrenalineTimer > 0 ? 1.5 : 1.0) * 1.45;
+          BASE_MOVE_SPEED *
+          op.speedMult *
+          (w.moveMult || 1.0) *
+          SPRINT_MULTIPLIER *
+          (player.adrenalineTimer > 0 ? 1.5 : 1.0) *
+          1.45;
         const nx = Number(msg.x);
         const ny = Number(msg.y);
         const nz = Number(msg.z);
@@ -533,24 +620,100 @@ export class GameServer {
         break;
       }
 
+      case 'switch_weapon': {
+        if (!player.alive || this.matchState !== 'playing') return;
+        let nextSlot = player.activeSlot;
+        if (msg.slot === 'primary' || msg.slot === 'secondary') {
+          nextSlot = msg.slot;
+        } else if (msg.slot === 'toggle') {
+          nextSlot = player.activeSlot === 'primary' ? 'secondary' : 'primary';
+        }
+        if (nextSlot !== player.activeSlot) {
+          player.activeSlot = nextSlot;
+          player.reloading = false;
+          player.reloadTimer = 0;
+          player.weaponSwitchLockUntil = Date.now() + 200;
+          this.syncActiveAmmo(player);
+        }
+        break;
+      }
+
+      case 'throw_grenade': {
+        if (!player.alive || this.matchState !== 'playing') return;
+        const yaw = Number.isFinite(msg.yaw) ? msg.yaw : player.yaw;
+        const pitch = Number.isFinite(msg.pitch) ? Math.max(-1.52, Math.min(1.52, msg.pitch)) : player.pitch;
+        this.handleThrowGrenade(player, yaw, pitch);
+        break;
+      }
+
+      case 'change_loadout':
       case 'change_operator': {
-        const op = getOperator(msg.operatorId);
+        const op = getOperator(msg.operatorId || player.operatorId);
+        const primary = getPrimaryWeapon(msg.primaryId || (msg.type === 'change_operator' ? op.defaultPrimaryId : player.primaryId));
+        const secondary = getSecondaryWeapon(msg.secondaryId || player.secondaryId);
+        const grenade = getGrenade(msg.grenadeId || player.grenadeId);
+
         if (!player.alive || player.spawnProtTimer > 0.2) {
           player.operatorId = op.id;
+          player.primaryId = primary.id;
+          player.secondaryId = secondary.id;
+          player.grenadeId = grenade.id;
           player.pendingOperatorId = null;
+          player.pendingPrimaryId = null;
+          player.pendingSecondaryId = null;
+          player.pendingGrenadeId = null;
           if (player.alive) {
             player.maxHp = op.maxHp;
             player.hp = Math.min(player.hp, op.maxHp);
-            player.maxAmmo = op.weapon.magSize;
-            player.ammo = op.weapon.magSize;
+            player.activeSlot = 'primary';
+            player.primaryAmmo = primary.magSize;
+            player.primaryMaxAmmo = primary.magSize;
+            player.secondaryAmmo = secondary.magSize;
+            player.secondaryMaxAmmo = secondary.magSize;
+            this.syncActiveAmmo(player);
+            player.grenadeCount = grenade.maxCount;
+            player.maxGrenades = grenade.maxCount;
+            player.grenadeCooldown = 0;
             player.reloading = false;
             player.reloadTimer = 0;
             player.skillCooldown = 0;
           }
-          this.sendTo(playerId, { type: 'operator_changed', operatorId: op.id, immediate: true });
+          this.sendTo(playerId, {
+            type: 'loadout_changed',
+            operatorId: op.id,
+            primaryId: primary.id,
+            secondaryId: secondary.id,
+            grenadeId: grenade.id,
+            immediate: true,
+          });
+        } else if (msg.respawnNow) {
+          player.pendingOperatorId = op.id;
+          player.pendingPrimaryId = primary.id;
+          player.pendingSecondaryId = secondary.id;
+          player.pendingGrenadeId = grenade.id;
+          this.respawnPlayer(player);
+          this.sendTo(playerId, {
+            type: 'loadout_changed',
+            operatorId: op.id,
+            primaryId: primary.id,
+            secondaryId: secondary.id,
+            grenadeId: grenade.id,
+            immediate: true,
+            respawned: true,
+          });
         } else {
           player.pendingOperatorId = op.id;
-          this.sendTo(playerId, { type: 'operator_changed', operatorId: op.id, immediate: false });
+          player.pendingPrimaryId = primary.id;
+          player.pendingSecondaryId = secondary.id;
+          player.pendingGrenadeId = grenade.id;
+          this.sendTo(playerId, {
+            type: 'loadout_changed',
+            operatorId: op.id,
+            primaryId: primary.id,
+            secondaryId: secondary.id,
+            grenadeId: grenade.id,
+            immediate: false,
+          });
         }
         break;
       }
@@ -574,23 +737,121 @@ export class GameServer {
   }
 
   startReload(player) {
+    const w = this.getActiveWeapon(player);
+    if (w.type === 'melee' || w.magSize <= 0) return;
+    this.syncActiveAmmo(player);
     if (player.reloading || player.ammo >= player.maxAmmo) return;
-    const op = getOperator(player.operatorId);
     const speedFactor = player.adrenalineTimer > 0 ? 0.55 : 1.0;
     player.reloading = true;
-    player.reloadTimer = op.weapon.reloadTime * speedFactor;
+    player.reloadTimer = w.reloadTime * speedFactor;
   }
 
   handlePlayerShoot(shooter, yaw, pitch, isAds, isCrouched) {
     const now = Date.now();
-    const op = getOperator(shooter.operatorId);
-    const w = op.weapon;
+    const w = this.getActiveWeapon(shooter);
     const minIntervalMs = (60 / w.rpm) * 1000 * 0.9; // 10% tolerance for network jitter
 
-    if (shooter.reloading || shooter.ammo <= 0 || now < shooter.nextShotAt) return;
+    if (now < shooter.weaponSwitchLockUntil || now < shooter.nextShotAt) return;
+
+    // Combat Knife / Melee Attack
+    if (w.type === 'melee') {
+      shooter.nextShotAt = now + minIntervalMs;
+      if (shooter.cloakTimer > 0) shooter.cloakTimer = 0;
+      if (shooter.spawnProtTimer > 0) shooter.spawnProtTimer = 0;
+
+      const eyeY = shooter.y + (isCrouched ? CROUCH_EYE_HEIGHT : EYE_HEIGHT);
+      const origin = { x: shooter.x, y: eyeY, z: shooter.z };
+      const deployableBoxes = this.getAllDeployableHitboxes();
+
+      // Test center + narrow cone rays so melee slashes feel responsive
+      const offsets = [
+        [0, 0],
+        [0.11, 0],
+        [-0.11, 0],
+        [0, 0.08],
+        [0, -0.08],
+      ];
+      let bestPlayer = null;
+      let bestDist = w.range;
+      let bestHead = false;
+      let bestPoint = null;
+      let bestDep = null;
+
+      for (const [oy, op] of offsets) {
+        const dir = getForwardDir(yaw + oy, pitch + op);
+        const wHit = raycastWorld(origin, dir, bestDist, MAP_DATA.boxes, MAP_DATA.ramps, deployableBoxes);
+        const rayMax = wHit ? wHit.dist : bestDist;
+
+        for (const target of this.players.values()) {
+          if (target.id === shooter.id || !target.alive) continue;
+          if (!this.areEnemies(shooter, target)) continue;
+          const pHit = raycastPlayer(origin, dir, rayMax, target);
+          if (pHit && pHit.dist < bestDist) {
+            bestDist = pHit.dist;
+            bestPlayer = target;
+            bestHead = pHit.headshot;
+            bestPoint = pHit.point;
+            bestDep = null;
+          }
+        }
+
+        if (!bestPlayer && wHit && wHit.hitType === 'deployable' && wHit.dist < bestDist) {
+          const dep = this.deployables.find((d) => d.id === wHit.id);
+          if (dep && this.isEnemyTeam(dep.team, dep.ownerId, shooter)) {
+            bestDist = wHit.dist;
+            bestDep = dep;
+            bestPoint = wHit.point;
+          }
+        }
+      }
+
+      this.pendingEvents.push({
+        type: 'melee',
+        shooterId: shooter.id,
+        from: origin,
+        to: bestPoint,
+        hitType: bestPlayer ? (bestHead ? 'head' : 'body') : bestDep ? 'deployable' : 'none',
+      });
+
+      if (bestPlayer) {
+        const dmg = w.damage * (bestHead ? w.headshotMult : 1.0);
+        const res = this.applyDamage(bestPlayer, dmg, shooter, w.name, bestHead);
+        if (!shooter.isBot && res.actualDamage > 0) {
+          this.sendTo(shooter.id, {
+            type: 'hit_confirm',
+            targetId: bestPlayer.id,
+            headshot: bestHead,
+            killed: res.killed,
+            damage: res.actualDamage,
+          });
+        }
+      } else if (bestDep) {
+        bestDep.hp -= w.damage;
+        if (bestDep.hp <= 0) this.destroyDeployable(bestDep, shooter);
+        if (!shooter.isBot) {
+          this.sendTo(shooter.id, {
+            type: 'hit_confirm',
+            targetId: null,
+            headshot: false,
+            killed: false,
+            damage: w.damage,
+            isDeployable: true,
+          });
+        }
+      }
+      return;
+    }
+
+    this.syncActiveAmmo(shooter);
+    if (shooter.reloading || shooter.ammo <= 0) return;
 
     shooter.nextShotAt = now + minIntervalMs;
-    shooter.ammo--;
+    if (shooter.activeSlot === 'secondary') {
+      shooter.secondaryAmmo = Math.max(0, shooter.secondaryAmmo - 1);
+    } else {
+      shooter.primaryAmmo = Math.max(0, shooter.primaryAmmo - 1);
+    }
+    this.syncActiveAmmo(shooter);
     if (shooter.ammo === 0) {
       this.startReload(shooter);
     }
@@ -668,10 +929,12 @@ export class GameServer {
       }
 
       if (hitPlayer) {
-        // Damage falloff for shotguns/SMGs
+        // Damage falloff for shotguns / auto pistols
         let dmg = w.damage;
         if (w.type === 'shotgun' && maxDist > 12) {
           dmg *= Math.max(0.3, 1 - (maxDist - 12) / 26);
+        } else if (w.type === 'pistol_auto' && maxDist > 20) {
+          dmg *= Math.max(0.55, 1 - (maxDist - 20) / 36);
         }
         if (hitHead) {
           dmg *= w.headshotMult;
@@ -1183,6 +1446,146 @@ export class GameServer {
     }
   }
 
+  // =========================================================================
+  // TACTICAL GRENADES (M67 Frag, M84 Flash, M18 Smoke, AN-M14 Incendiary)
+  // =========================================================================
+  handleThrowGrenade(player, yaw, pitch) {
+    if (!player.alive || player.grenadeCount <= 0 || player.grenadeCooldown > 0) return;
+    const gren = getGrenade(player.grenadeId);
+    const dir = getForwardDir(yaw, pitch);
+    const eyeY = player.y + (player.crouched ? CROUCH_EYE_HEIGHT : EYE_HEIGHT);
+
+    player.grenadeCount--;
+    player.grenadeCooldown = gren.cooldown;
+    if (player.cloakTimer > 0) player.cloakTimer = 0;
+    if (player.spawnProtTimer > 0) player.spawnProtTimer = 0;
+
+    this.projectiles.push({
+      id: makeId('grn'),
+      type: gren.id,
+      ownerId: player.id,
+      team: player.team,
+      x: player.x + dir.x * 0.6,
+      y: eyeY - 0.1,
+      z: player.z + dir.z * 0.6,
+      vx: dir.x * gren.throwSpeed,
+      vy: dir.y * gren.throwSpeed + 3.9,
+      vz: dir.z * gren.throwSpeed,
+      fuse: gren.fuse,
+      age: 0,
+    });
+
+    this.pendingEvents.push({
+      type: 'grenade_throw',
+      playerId: player.id,
+      grenadeId: gren.id,
+      x: player.x,
+      y: eyeY,
+      z: player.z,
+    });
+  }
+
+  detonateFrag(pr) {
+    const gren = getGrenade('frag');
+    const owner = this.players.get(pr.ownerId);
+    const blastRadius = gren.radius;
+
+    this.pendingEvents.push({
+      type: 'explosion',
+      x: pr.x,
+      y: pr.y + 0.25,
+      z: pr.z,
+      radius: blastRadius,
+      kind: 'frag',
+    });
+
+    for (const target of this.players.values()) {
+      if (!target.alive) continue;
+      const isSelf = owner && target.id === owner.id;
+      if (!isSelf && owner && !this.areEnemies(owner, target)) continue;
+
+      const dist = Math.hypot(target.x - pr.x, target.y + 0.9 - pr.y, target.z - pr.z);
+      if (dist <= blastRadius) {
+        const los = hasLineOfSight(
+          { x: pr.x, y: pr.y + 0.35, z: pr.z },
+          { x: target.x, y: target.y + 1.0, z: target.z },
+          MAP_DATA.boxes,
+          MAP_DATA.ramps
+        );
+        const falloff = Math.max(0.22, 1 - dist / blastRadius);
+        const dmg = gren.maxDamage * falloff * (los ? 1.0 : 0.4) * (isSelf ? 0.45 : 1.0);
+        const res = this.applyDamage(target, dmg, owner, gren.name, false);
+        if (owner && !owner.isBot && !isSelf && res.actualDamage > 0) {
+          this.sendTo(owner.id, {
+            type: 'hit_confirm',
+            targetId: target.id,
+            headshot: false,
+            killed: res.killed,
+            damage: res.actualDamage,
+          });
+        }
+      }
+    }
+
+    for (const dep of [...this.deployables]) {
+      if (Math.hypot(dep.x - pr.x, dep.z - pr.z) <= blastRadius) {
+        dep.hp -= 125;
+        if (dep.hp <= 0) this.destroyDeployable(dep, owner);
+      }
+    }
+  }
+
+  detonateSmokeGrenade(pr) {
+    const gren = getGrenade('smoke');
+    this.deployables.push({
+      id: makeId('smk'),
+      type: 'smoke',
+      ownerId: pr.ownerId,
+      team: pr.team,
+      x: Math.max(-38, Math.min(38, pr.x)),
+      y: Math.max(0, pr.y - 0.1),
+      z: Math.max(-38, Math.min(38, pr.z)),
+      radius: gren.radius,
+      hp: 9999,
+      maxHp: 9999,
+      ttl: gren.duration,
+    });
+    this.pendingEvents.push({
+      type: 'explosion',
+      x: pr.x,
+      y: pr.y + 0.2,
+      z: pr.z,
+      radius: gren.radius,
+      kind: 'smoke',
+    });
+  }
+
+  detonateIncendiary(pr) {
+    const gren = getGrenade('incendiary');
+    this.deployables.push({
+      id: makeId('fir'),
+      type: 'fire_zone',
+      ownerId: pr.ownerId,
+      team: pr.team,
+      x: Math.max(-38, Math.min(38, pr.x)),
+      y: Math.max(0, pr.y - 0.1),
+      z: Math.max(-38, Math.min(38, pr.z)),
+      radius: gren.radius,
+      hp: 9999,
+      maxHp: 9999,
+      ttl: gren.duration,
+      burnAccum: 0,
+    });
+    this.pendingEvents.push({
+      type: 'explosion',
+      x: pr.x,
+      y: pr.y + 0.25,
+      z: pr.z,
+      radius: gren.radius,
+      kind: 'incendiary',
+    });
+  }
+
   detonateFlashbang(fb) {
     const flashRadius = 16.5;
     const owner = this.players.get(fb.ownerId);
@@ -1279,6 +1682,7 @@ export class GameServer {
       }
 
       if (p.spawnProtTimer > 0) p.spawnProtTimer = Math.max(0, p.spawnProtTimer - dt);
+      if (p.grenadeCooldown > 0) p.grenadeCooldown = Math.max(0, p.grenadeCooldown - dt);
       if (p.skillCooldown > 0) p.skillCooldown = Math.max(0, p.skillCooldown - dt);
       if (p.skillActiveTimer > 0) p.skillActiveTimer = Math.max(0, p.skillActiveTimer - dt);
       if (p.adrenalineTimer > 0) p.adrenalineTimer = Math.max(0, p.adrenalineTimer - dt);
@@ -1286,6 +1690,7 @@ export class GameServer {
       if (p.reconPulseTimer > 0) p.reconPulseTimer = Math.max(0, p.reconPulseTimer - dt);
       if (p.flashTimer > 0) p.flashTimer = Math.max(0, p.flashTimer - dt);
       if (p.empTimer > 0) p.empTimer = Math.max(0, p.empTimer - dt);
+      if (p.burnTimer > 0) p.burnTimer = Math.max(0, p.burnTimer - dt);
 
       if (p.armorOverdriveTimer > 0) {
         p.armorOverdriveTimer = Math.max(0, p.armorOverdriveTimer - dt);
@@ -1299,7 +1704,12 @@ export class GameServer {
         if (p.reloadTimer <= 0) {
           p.reloading = false;
           p.reloadTimer = 0;
-          p.ammo = p.maxAmmo;
+          if (p.activeSlot === 'secondary') {
+            p.secondaryAmmo = p.secondaryMaxAmmo;
+          } else {
+            p.primaryAmmo = p.primaryMaxAmmo;
+          }
+          this.syncActiveAmmo(p);
         }
       }
 
@@ -1320,12 +1730,14 @@ export class GameServer {
       }
     }
 
-    // Update projectiles (Flashbangs)
+    // Update projectiles (Flashbangs, Frag, Smoke, Incendiary Grenades)
     for (let i = this.projectiles.length - 1; i >= 0; i--) {
       const pr = this.projectiles[i];
       pr.fuse -= dt;
+      pr.age = (pr.age || 0) + dt;
       pr.vy -= GRAVITY * 0.72 * dt;
 
+      let hitFloor = false;
       const stepDist = Math.hypot(pr.vx * dt, pr.vy * dt, pr.vz * dt);
       if (stepDist > 0.001) {
         const dir = { x: (pr.vx * dt) / stepDist, y: (pr.vy * dt) / stepDist, z: (pr.vz * dt) / stepDist };
@@ -1337,6 +1749,7 @@ export class GameServer {
           // Bounce with energy damping
           if (Math.abs(hit.normal.x) > 0.5) pr.vx *= -0.45;
           if (Math.abs(hit.normal.y) > 0.5) {
+            if (hit.normal.y > 0.5) hitFloor = true;
             pr.vy *= -0.42;
             pr.vx *= 0.7;
             pr.vz *= 0.7;
@@ -1348,6 +1761,7 @@ export class GameServer {
           pr.z += pr.vz * dt;
           if (pr.y < 0.12) {
             pr.y = 0.12;
+            hitFloor = true;
             pr.vy = Math.abs(pr.vy) * 0.4;
             pr.vx *= 0.72;
             pr.vz *= 0.72;
@@ -1355,8 +1769,15 @@ export class GameServer {
         }
       }
 
+      if (pr.type === 'incendiary' && hitFloor && pr.age > 0.18) {
+        pr.fuse = 0;
+      }
+
       if (pr.fuse <= 0) {
-        if (pr.type === 'flashbang') this.detonateFlashbang(pr);
+        if (pr.type === 'flashbang' || pr.type === 'flash') this.detonateFlashbang(pr);
+        else if (pr.type === 'frag') this.detonateFrag(pr);
+        else if (pr.type === 'smoke') this.detonateSmokeGrenade(pr);
+        else if (pr.type === 'incendiary') this.detonateIncendiary(pr);
         this.projectiles.splice(i, 1);
       }
     }
@@ -1398,6 +1819,42 @@ export class GameServer {
               dep.vy = 0;
               dep.vz = 0;
               dep.stuck = true;
+            }
+          }
+        }
+      } else if (dep.type === 'fire_zone') {
+        dep.burnAccum = (dep.burnAccum || 0) + dt;
+        if (dep.burnAccum >= 0.25) {
+          dep.burnAccum -= 0.25;
+          const owner = this.players.get(dep.ownerId);
+          for (const p of this.players.values()) {
+            if (!p.alive) continue;
+            const isSelf = owner && p.id === owner.id;
+            if (!isSelf && owner && !this.areEnemies(owner, p)) continue;
+            const horiz = Math.hypot(p.x - dep.x, p.z - dep.z);
+            if (horiz <= dep.radius && Math.abs(p.y - dep.y) < 2.2) {
+              p.burnTimer = 0.45;
+              const dmg = isSelf ? 3 : 6; // 24 DPS to enemies
+              const res = this.applyDamage(p, dmg, owner, 'AN-M14 Thermite', false);
+              if (owner && !owner.isBot && !isSelf && res.actualDamage > 0) {
+                this.sendTo(owner.id, {
+                  type: 'hit_confirm',
+                  targetId: p.id,
+                  headshot: false,
+                  killed: res.killed,
+                  damage: res.actualDamage,
+                });
+              }
+            }
+          }
+          // Burn nearby enemy deployables
+          for (const otherDep of [...this.deployables]) {
+            if (otherDep.id === dep.id || otherDep.type === 'smoke' || otherDep.type === 'fire_zone') continue;
+            if (owner && this.isEnemyTeam(otherDep.team, otherDep.ownerId, owner)) {
+              if (Math.hypot(otherDep.x - dep.x, otherDep.z - dep.z) <= dep.radius) {
+                otherDep.hp -= 8;
+                if (otherDep.hp <= 0) this.destroyDeployable(otherDep, owner);
+              }
             }
           }
         }
@@ -1494,12 +1951,19 @@ export class GameServer {
 
     const playersList = [];
     for (const p of this.players.values()) {
+      const aw = this.getActiveWeapon(p);
       playersList.push({
         id: p.id,
         name: p.name,
         isBot: p.isBot,
         team: p.team,
         operatorId: p.operatorId,
+        primaryId: p.primaryId,
+        secondaryId: p.secondaryId,
+        grenadeId: p.grenadeId,
+        activeSlot: p.activeSlot,
+        activeWeaponId: aw.id,
+        activeWeaponType: aw.type,
         x: Math.round(p.x * 100) / 100,
         y: Math.round(p.y * 100) / 100,
         z: Math.round(p.z * 100) / 100,
@@ -1514,6 +1978,13 @@ export class GameServer {
         respawnTimer: Math.round(p.respawnTimer * 10) / 10,
         ammo: p.ammo,
         maxAmmo: p.maxAmmo,
+        primaryAmmo: p.primaryAmmo,
+        primaryMaxAmmo: p.primaryMaxAmmo,
+        secondaryAmmo: p.secondaryAmmo,
+        secondaryMaxAmmo: p.secondaryMaxAmmo,
+        grenadeCount: p.grenadeCount,
+        maxGrenades: p.maxGrenades,
+        grenadeCooldown: Math.round(p.grenadeCooldown * 10) / 10,
         reloading: p.reloading,
         reloadTimer: Math.round(p.reloadTimer * 100) / 100,
         skillCooldown: Math.round(p.skillCooldown * 10) / 10,
@@ -1522,6 +1993,7 @@ export class GameServer {
         cloaked: p.cloakTimer > 0,
         armorOverdrive: p.armorOverdriveTimer > 0,
         reconActive: p.reconPulseTimer > 0,
+        burning: p.burnTimer > 0,
         flashTimer: Math.round(p.flashTimer * 100) / 100,
         flashIntensity: Math.round(p.flashIntensity * 100) / 100,
         empTimer: Math.round(p.empTimer * 10) / 10,

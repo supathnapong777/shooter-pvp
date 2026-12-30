@@ -46,8 +46,25 @@
 
       <div class="lobby-body">
         <section class="op-select-section">
-          <div class="section-title">เลือกตัวละครทหาร (10 OPERATORS — 10 SIGNATURE SKILLS)</div>
+          <div class="section-title">1. เลือกตัวละครทหาร (10 OPERATORS — 10 SIGNATURE SKILLS)</div>
           <div id="lobby-operator-grid" class="op-grid"></div>
+
+          <div class="loadout-builder">
+            <div class="loadout-group">
+              <div class="section-title">2. เลือกปืนหลัก [1] (PRIMARY WEAPON)</div>
+              <div id="lobby-primary-grid" class="weapon-chip-grid"></div>
+            </div>
+            <div class="loadout-two-col">
+              <div class="loadout-group">
+                <div class="section-title">3. เลือกอาวุธสั้น [2] (SIDEARM / MELEE)</div>
+                <div id="lobby-secondary-grid" class="weapon-chip-grid compact"></div>
+              </div>
+              <div class="loadout-group">
+                <div class="section-title">4. เลือกระเบิด [G] (TACTICAL GRENADE ×2)</div>
+                <div id="lobby-grenade-grid" class="weapon-chip-grid compact"></div>
+              </div>
+            </div>
+          </div>
         </section>
 
         <aside class="op-detail-panel">
@@ -59,11 +76,13 @@
               <span><b>SHIFT</b> วิ่งไว</span>
               <span><b>SPACE</b> กระโดด</span>
               <span><b>C / CTRL</b> หมอบ</span>
-              <span><b>คลิกซ้าย</b> ยิง</span>
+              <span><b>คลิกซ้าย</b> ยิง / ฟัน</span>
               <span><b>คลิกขวา</b> เล็งศูนย์ (ADS)</span>
+              <span><b>1 / 2 / ล้อเมาส์</b> สลับอาวุธ</span>
+              <span><b>G / 3</b> ขว้างระเบิด</span>
               <span><b>R</b> รีโหลด</span>
-              <span><b>E / Q</b> ใช้สกิลประจำตัว</span>
-              <span><b>B</b> เปลี่ยนตัวละคร</span>
+              <span><b>E / Q</b> สกิลประจำตัว</span>
+              <span><b>B</b> เปลี่ยนตัว/อาวุธ</span>
               <span><b>TAB</b> ตารางคะแนน</span>
             </div>
           </div>
@@ -151,11 +170,27 @@
           <div class="skill-bar"><div id="skill-bar-fill" class="skill-bar-fill"></div></div>
         </div>
       </div>
-      <div class="quick-hint">[B] เปลี่ยนตัวละคร &nbsp;|&nbsp; [TAB] คะแนน &nbsp;|&nbsp; [ESC] ตั้งค่า</div>
+      <div class="quick-hint">[1/2] สลับปืน &nbsp;|&nbsp; [G] ระเบิด &nbsp;|&nbsp; [B] เปลี่ยนตัว/อาวุธ &nbsp;|&nbsp; [TAB] คะแนน &nbsp;|&nbsp; [ESC] ตั้งค่า</div>
     </div>
 
-    <!-- Bottom-Right Weapon & Ammo -->
+    <!-- Bottom-Right Weapon Slots, Grenade & Ammo -->
     <div class="hud-bottom-right">
+      <div class="loadout-hud-slots">
+        <div id="slot-primary" class="hud-slot active">
+          <span class="slot-key">1</span>
+          <span id="slot-primary-name" class="slot-name">M4A1 Tactical</span>
+        </div>
+        <div id="slot-secondary" class="hud-slot">
+          <span class="slot-key">2</span>
+          <span id="slot-secondary-name" class="slot-name">M1911 Tactical</span>
+        </div>
+        <div id="slot-grenade" class="hud-slot grenade-slot">
+          <span class="slot-key">G</span>
+          <span id="slot-grenade-icon" class="slot-ico">💣</span>
+          <span id="slot-grenade-name" class="slot-name">M67 Frag</span>
+          <span id="slot-grenade-count" class="slot-count">×2</span>
+        </div>
+      </div>
       <div id="reload-banner" class="reload-banner hidden">RELOADING...</div>
       <div id="weapon-name" class="weapon-name">M4A1 Tactical</div>
       <div class="ammo-readout">
@@ -170,7 +205,7 @@
         <div class="death-title">KILLED IN ACTION</div>
         <div class="death-sub">ถูกกำจัดโดย <strong id="death-killer">ENEMY</strong> ด้วย <span id="death-weapon">M4A1</span></div>
         <div id="death-countdown" class="death-timer">เกิดใหม่ใน 3.5 วิ</div>
-        <button id="death-switch-op-btn" class="btn-secondary">เปลี่ยนตัวละคร [B]</button>
+        <button id="death-switch-op-btn" class="btn-secondary">เปลี่ยนตัวละคร / อาวุธ [B]</button>
       </div>
     </div>
 
@@ -180,7 +215,7 @@
         <h2>TACTICAL MENU</h2>
         <button id="resume-btn" class="btn-deploy">กลับเข้าสู่เกม (RESUME)</button>
         <div class="pause-btn-row">
-          <button id="pause-op-btn" class="btn-secondary">เปลี่ยนตัวละคร (10 Operators)</button>
+          <button id="pause-op-btn" class="btn-secondary">เปลี่ยนตัวละคร & อาวุธ [B]</button>
           <button id="pause-team-btn" class="btn-secondary">สลับทีม (Alpha / Bravo)</button>
         </div>
         <div class="pause-divider"></div>
@@ -213,14 +248,38 @@
       </div>
     </div>
 
-    <!-- In-Game Operator Selector Modal -->
+    <!-- In-Game Operator & Loadout Selector Modal -->
     <div id="operator-modal" class="overlay-backdrop hidden">
       <div class="op-modal-card">
         <div class="op-modal-head">
-          <h2>เลือกตัวละครทหาร (10 OPERATORS)</h2>
+          <h2>คลังอาวุธ & ตัวละคร (OPERATORS & LOADOUT)</h2>
           <button id="close-op-modal" class="btn-secondary">ปิด (ESC)</button>
         </div>
+        <div class="section-title">ตัวละครทหาร (10 OPERATORS)</div>
         <div id="modal-operator-grid" class="op-grid"></div>
+        <div class="loadout-builder modal-loadout">
+          <div class="loadout-group">
+            <div class="section-title">ปืนหลัก [1] (PRIMARY WEAPON)</div>
+            <div id="modal-primary-grid" class="weapon-chip-grid"></div>
+          </div>
+          <div class="loadout-two-col">
+            <div class="loadout-group">
+              <div class="section-title">อาวุธสั้น [2] (SIDEARM / MELEE)</div>
+              <div id="modal-secondary-grid" class="weapon-chip-grid compact"></div>
+            </div>
+            <div class="loadout-group">
+              <div class="section-title">ระเบิด [G] (TACTICAL GRENADE ×2)</div>
+              <div id="modal-grenade-grid" class="weapon-chip-grid compact"></div>
+            </div>
+          </div>
+        </div>
+        <div class="op-modal-footer">
+          <div id="modal-loadout-preview" class="modal-loadout-preview"></div>
+          <div class="op-modal-actions">
+            <button id="apply-loadout-btn" class="btn-secondary">ใช้เมื่อเกิดใหม่ (หรือทันทีถ้าตาย)</button>
+            <button id="apply-loadout-respawn-btn" class="btn-deploy btn-inline">เปลี่ยนทันที (Respawn ที่ฐาน)</button>
+          </div>
+        </div>
       </div>
     </div>
 

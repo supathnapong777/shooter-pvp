@@ -1,10 +1,22 @@
 import { OPERATORS, getOperator } from '/shared/operators.js';
+import {
+  PRIMARY_WEAPONS,
+  SECONDARY_WEAPONS,
+  GRENADES,
+  getPrimaryWeapon,
+  getSecondaryWeapon,
+  getGrenade,
+  getWeaponById,
+} from '/shared/weapons.js';
 import { MAP_DATA } from '/shared/mapData.js';
 
 export class TacticalHUD {
   constructor(callbacks) {
     this.callbacks = callbacks;
     this.selectedOperatorId = 'striker';
+    this.selectedPrimaryId = 'm4a1';
+    this.selectedSecondaryId = 'm1911';
+    this.selectedGrenadeId = 'frag';
     this.hitmarkerTimer = 0;
     this.hitmarkerHead = false;
     this.damageDirTimer = 0;
@@ -19,6 +31,9 @@ export class TacticalHUD {
       botCountInput: document.getElementById('bot-count-input'),
       botCountVal: document.getElementById('bot-count-val'),
       lobbyOpGrid: document.getElementById('lobby-operator-grid'),
+      lobbyPrimaryGrid: document.getElementById('lobby-primary-grid'),
+      lobbySecondaryGrid: document.getElementById('lobby-secondary-grid'),
+      lobbyGrenadeGrid: document.getElementById('lobby-grenade-grid'),
       selectedOpSummary: document.getElementById('selected-op-summary'),
       deployBtn: document.getElementById('deploy-btn'),
 
@@ -58,6 +73,15 @@ export class TacticalHUD {
       skillStatus: document.getElementById('skill-status'),
       skillBarFill: document.getElementById('skill-bar-fill'),
 
+      slotPrimary: document.getElementById('slot-primary'),
+      slotPrimaryName: document.getElementById('slot-primary-name'),
+      slotSecondary: document.getElementById('slot-secondary'),
+      slotSecondaryName: document.getElementById('slot-secondary-name'),
+      slotGrenade: document.getElementById('slot-grenade'),
+      slotGrenadeIcon: document.getElementById('slot-grenade-icon'),
+      slotGrenadeName: document.getElementById('slot-grenade-name'),
+      slotGrenadeCount: document.getElementById('slot-grenade-count'),
+
       weaponName: document.getElementById('weapon-name'),
       ammoCur: document.getElementById('ammo-cur'),
       ammoMax: document.getElementById('ammo-max'),
@@ -82,6 +106,12 @@ export class TacticalHUD {
 
       opModal: document.getElementById('operator-modal'),
       modalOpGrid: document.getElementById('modal-operator-grid'),
+      modalPrimaryGrid: document.getElementById('modal-primary-grid'),
+      modalSecondaryGrid: document.getElementById('modal-secondary-grid'),
+      modalGrenadeGrid: document.getElementById('modal-grenade-grid'),
+      modalLoadoutPreview: document.getElementById('modal-loadout-preview'),
+      applyLoadoutBtn: document.getElementById('apply-loadout-btn'),
+      applyLoadoutRespawnBtn: document.getElementById('apply-loadout-respawn-btn'),
       closeOpModalBtn: document.getElementById('close-op-modal'),
 
       scoreboard: document.getElementById('scoreboard-overlay'),
@@ -98,6 +128,8 @@ export class TacticalHUD {
     this.minimapCtx = this._el.minimap.getContext('2d');
     this._renderOperatorCards(this._el.lobbyOpGrid, false);
     this._renderOperatorCards(this._el.modalOpGrid, true);
+    this._renderLoadoutPickers(this._el.lobbyPrimaryGrid, this._el.lobbySecondaryGrid, this._el.lobbyGrenadeGrid);
+    this._renderLoadoutPickers(this._el.modalPrimaryGrid, this._el.modalSecondaryGrid, this._el.modalGrenadeGrid);
     this._updateSelectedSummary();
     this._bindUI();
   }
@@ -114,6 +146,9 @@ export class TacticalHUD {
       this.callbacks.onDeploy?.({
         name: this._el.callsignInput.value.trim() || 'OPERATIVE',
         operatorId: this.selectedOperatorId,
+        primaryId: this.selectedPrimaryId,
+        secondaryId: this.selectedSecondaryId,
+        grenadeId: this.selectedGrenadeId,
         mode: this._el.modeSelect.value,
         botCount: Number(this._el.botCountInput.value),
       });
@@ -123,6 +158,28 @@ export class TacticalHUD {
     this._el.pauseOpBtn.addEventListener('click', () => this.openOperatorModal());
     this._el.deathSwitchOpBtn.addEventListener('click', () => this.openOperatorModal());
     this._el.closeOpModalBtn.addEventListener('click', () => this.closeOperatorModal());
+
+    this._el.applyLoadoutBtn.addEventListener('click', () => {
+      this.callbacks.onApplyLoadout?.({
+        operatorId: this.selectedOperatorId,
+        primaryId: this.selectedPrimaryId,
+        secondaryId: this.selectedSecondaryId,
+        grenadeId: this.selectedGrenadeId,
+        respawnNow: false,
+      });
+      this.closeOperatorModal();
+    });
+
+    this._el.applyLoadoutRespawnBtn.addEventListener('click', () => {
+      this.callbacks.onApplyLoadout?.({
+        operatorId: this.selectedOperatorId,
+        primaryId: this.selectedPrimaryId,
+        secondaryId: this.selectedSecondaryId,
+        grenadeId: this.selectedGrenadeId,
+        respawnNow: true,
+      });
+      this.closeOperatorModal();
+    });
 
     this._el.pauseTeamBtn.addEventListener('click', () => {
       this.callbacks.onSwitchTeam?.();
@@ -174,46 +231,161 @@ export class TacticalHUD {
       `;
 
       card.addEventListener('click', () => {
-        this.selectOperator(op.id);
-        if (isInGameModal) {
-          this.callbacks.onChangeOperator?.(op.id);
-          this.closeOperatorModal();
-        }
+        this.selectOperator(op.id, true);
       });
       container.appendChild(card);
     }
   }
 
-  selectOperator(opId) {
+  _renderLoadoutPickers(primaryEl, secondaryEl, grenadeEl) {
+    primaryEl.innerHTML = '';
+    for (const w of PRIMARY_WEAPONS) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'weapon-chip' + (w.id === this.selectedPrimaryId ? ' selected' : '');
+      btn.dataset.primaryId = w.id;
+      btn.title = w.descTh;
+      const dmgTxt = w.pellets > 1 ? `${w.damage}×${w.pellets}` : `${w.damage}`;
+      btn.innerHTML = `
+        <div class="wc-top">
+          <span class="wc-cat">${w.category}</span>
+          <span>MAG ${w.magSize}</span>
+        </div>
+        <div class="wc-name">${w.name}</div>
+        <div class="wc-meta">DMG ${dmgTxt} · ${w.rpm} RPM</div>
+      `;
+      btn.addEventListener('click', () => this.selectPrimary(w.id));
+      primaryEl.appendChild(btn);
+    }
+
+    secondaryEl.innerHTML = '';
+    for (const w of SECONDARY_WEAPONS) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'weapon-chip' + (w.id === this.selectedSecondaryId ? ' selected' : '');
+      btn.dataset.secondaryId = w.id;
+      btn.title = w.descTh;
+      const meta =
+        w.type === 'melee'
+          ? `DMG ${w.damage} · วิ่ง +15%`
+          : `DMG ${w.damage} · MAG ${w.magSize}${w.auto ? ' · AUTO' : ''}`;
+      btn.innerHTML = `
+        <div class="wc-top">
+          <span class="wc-cat">${w.categoryTh}</span>
+        </div>
+        <div class="wc-name">${w.name}</div>
+        <div class="wc-meta">${meta}</div>
+      `;
+      btn.addEventListener('click', () => this.selectSecondary(w.id));
+      secondaryEl.appendChild(btn);
+    }
+
+    grenadeEl.innerHTML = '';
+    for (const g of GRENADES) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'weapon-chip' + (g.id === this.selectedGrenadeId ? ' selected' : '');
+      btn.dataset.grenadeId = g.id;
+      btn.title = g.descTh;
+      btn.innerHTML = `
+        <div class="wc-top">
+          <span class="wc-cat">${g.icon} ×${g.maxCount}</span>
+          <span>รัศมี ${g.radius}ม.</span>
+        </div>
+        <div class="wc-name">${g.nameTh}</div>
+        <div class="wc-meta">${g.name}</div>
+      `;
+      btn.addEventListener('click', () => this.selectGrenade(g.id));
+      grenadeEl.appendChild(btn);
+    }
+  }
+
+  selectOperator(opId, adoptDefaultPrimary = false) {
     this.selectedOperatorId = opId;
-    document.querySelectorAll('.op-card').forEach((el) => {
-      el.classList.toggle('selected', el.dataset.opId === opId);
-    });
+    if (adoptDefaultPrimary) {
+      const op = getOperator(opId);
+      this.selectedPrimaryId = op.defaultPrimaryId || op.weapon.id;
+    }
+    this._syncSelectionHighlights();
     this._updateSelectedSummary();
+  }
+
+  selectPrimary(primaryId) {
+    this.selectedPrimaryId = getPrimaryWeapon(primaryId).id;
+    this._syncSelectionHighlights();
+    this._updateSelectedSummary();
+  }
+
+  selectSecondary(secondaryId) {
+    this.selectedSecondaryId = getSecondaryWeapon(secondaryId).id;
+    this._syncSelectionHighlights();
+    this._updateSelectedSummary();
+  }
+
+  selectGrenade(grenadeId) {
+    this.selectedGrenadeId = getGrenade(grenadeId).id;
+    this._syncSelectionHighlights();
+    this._updateSelectedSummary();
+  }
+
+  _syncSelectionHighlights() {
+    document.querySelectorAll('.op-card').forEach((el) => {
+      el.classList.toggle('selected', el.dataset.opId === this.selectedOperatorId);
+    });
+    document.querySelectorAll('[data-primary-id]').forEach((el) => {
+      el.classList.toggle('selected', el.dataset.primaryId === this.selectedPrimaryId);
+    });
+    document.querySelectorAll('[data-secondary-id]').forEach((el) => {
+      el.classList.toggle('selected', el.dataset.secondaryId === this.selectedSecondaryId);
+    });
+    document.querySelectorAll('[data-grenade-id]').forEach((el) => {
+      el.classList.toggle('selected', el.dataset.grenadeId === this.selectedGrenadeId);
+    });
   }
 
   _updateSelectedSummary() {
     const op = getOperator(this.selectedOperatorId);
+    const primary = getPrimaryWeapon(this.selectedPrimaryId);
+    const secondary = getSecondaryWeapon(this.selectedSecondaryId);
+    const grenade = getGrenade(this.selectedGrenadeId);
     const spdPct = Math.round(op.speedMult * 100);
+    const pDmg = primary.pellets > 1 ? `${primary.damage}×${primary.pellets}` : `${primary.damage}`;
+
     this._el.selectedOpSummary.innerHTML = `
       <div class="summary-header" style="border-left: 4px solid ${op.accentColor}; padding-left: 12px;">
         <div>
           <div class="summary-code">${op.code} // ${op.role} (${op.roleTh})</div>
           <div class="summary-name">${op.name}</div>
         </div>
-        <div class="summary-weapon-tag">${op.weapon.name}</div>
+        <div class="summary-weapon-tag">HP ${op.maxHp} · ${spdPct}%</div>
       </div>
       <div class="summary-skill">
-        <div class="summary-skill-name">${op.skill.icon} สกิลประจำตัว [E]: ${op.skill.name} (${op.skill.nameTh})</div>
+        <div class="summary-skill-name">${op.skill.icon} สกิล [E]: ${op.skill.nameTh} (${op.skill.cooldown}s)</div>
         <p>${op.skill.descriptionTh}</p>
       </div>
+      <div class="summary-loadout-list">
+        <div class="summary-loadout-row">
+          <span>[1] ปืนหลัก (${primary.category})</span>
+          <strong>${primary.name} (DMG ${pDmg})</strong>
+        </div>
+        <div class="summary-loadout-row">
+          <span>[2] อาวุธสั้น (${secondary.categoryTh})</span>
+          <strong>${secondary.name}</strong>
+        </div>
+        <div class="summary-loadout-row">
+          <span>[G] ระเบิด (×${grenade.maxCount})</span>
+          <strong>${grenade.icon} ${grenade.nameTh}</strong>
+        </div>
+      </div>
       <div class="summary-bars">
-        <div><span>พลังชีวิต (HP)</span><strong>${op.maxHp}</strong></div>
-        <div><span>ความเร็วเคลื่อนที่</span><strong>${spdPct}%</strong></div>
-        <div><span>ดาเมจอาวุธ</span><strong>${op.weapon.damage}${op.weapon.pellets > 1 ? '×' + op.weapon.pellets : ''}</strong></div>
-        <div><span>คูลดาวน์สกิล</span><strong>${op.skill.cooldown} วินาที</strong></div>
+        <div><span>ปืนหลัก</span><strong>${primary.rpm} RPM / ${primary.magSize} นัด</strong></div>
+        <div><span>ระเบิด</span><strong>${grenade.descTh.slice(0, 26)}...</strong></div>
       </div>
     `;
+
+    if (this._el.modalLoadoutPreview) {
+      this._el.modalLoadoutPreview.innerHTML = `ชุดที่เลือก: <strong>${op.name}</strong> · [1] <strong>${primary.name}</strong> · [2] <strong>${secondary.name}</strong> · [G] <strong>${grenade.icon} ${grenade.nameTh}</strong>`;
+    }
   }
 
   showInMatch() {
@@ -334,6 +506,10 @@ export class TacticalHUD {
     if (!state || !me) return;
 
     const op = getOperator(me.operatorId);
+    const primaryW = getPrimaryWeapon(me.primaryId || op.defaultPrimaryId);
+    const secondaryW = getSecondaryWeapon(me.secondaryId || op.defaultSecondaryId);
+    const grenadeObj = getGrenade(me.grenadeId || op.defaultGrenadeId);
+    const activeW = getWeaponById(me.activeWeaponId || primaryW.id);
 
     // Top Score & Timer Bar
     const mins = Math.floor(state.matchTimer / 60);
@@ -380,13 +556,13 @@ export class TacticalHUD {
     }
 
     // Crosshair & Sniper Scope
-    const showScope = me.alive && isAds && op.weapon.scopeOverlay && !me.reloading;
+    const showScope = me.alive && isAds && activeW.scopeOverlay && !me.reloading;
     this._el.scopeOverlay.classList.toggle('hidden', !showScope);
-    this._el.crosshair.classList.toggle('hidden', !me.alive || isAds);
+    this._el.crosshair.classList.toggle('hidden', !me.alive || (isAds && activeW.type !== 'melee'));
     const gap = isSprinting ? 18 : isMoving ? 11 : 6;
     this._el.crosshair.style.setProperty('--ch-gap', `${gap}px`);
 
-    // Screen FX Overlays (Flashbang, EMP, Low HP, Tactical Buffs)
+    // Screen FX Overlays (Flashbang, EMP, Low HP, Tactical Buffs, Fire Burn)
     const flashOp = me.flashTimer > 0 ? Math.min(1, me.flashTimer * 0.9 * (me.flashIntensity || 1)) : 0;
     this._el.flashOverlay.style.opacity = flashOp.toFixed(2);
     this._el.empOverlay.classList.toggle('hidden', !(me.empTimer > 0));
@@ -395,7 +571,9 @@ export class TacticalHUD {
     const lowHpOp = me.alive && hpPct < 0.45 ? (0.45 - hpPct) * 1.4 : 0;
     this._el.bloodOverlay.style.opacity = Math.min(0.85, lowHpOp).toFixed(2);
 
-    if (me.adrenaline) {
+    if (me.burning) {
+      this._el.buffOverlay.style.boxShadow = 'inset 0 0 95px rgba(249, 115, 22, 0.65)';
+    } else if (me.adrenaline) {
       this._el.buffOverlay.style.boxShadow = 'inset 0 0 80px rgba(245, 158, 11, 0.45)';
     } else if (me.armorOverdrive) {
       this._el.buffOverlay.style.boxShadow = 'inset 0 0 80px rgba(56, 189, 248, 0.42)';
@@ -424,6 +602,7 @@ export class TacticalHUD {
 
     // Active status pills
     const pills = [];
+    if (me.burning) pills.push('<span class="st-pill pill-orange">🔥 BURNING</span>');
     if (me.adrenaline) pills.push('<span class="st-pill pill-gold">⚡ ADRENALINE</span>');
     if (me.armorOverdrive) pills.push('<span class="st-pill pill-blue">🪖 ARMOR OVERDRIVE</span>');
     if (me.cloaked) pills.push('<span class="st-pill pill-purple">🌫️ OPTICAL CLOAK</span>');
@@ -453,16 +632,37 @@ export class TacticalHUD {
       this._el.skillBarFill.style.width = '100%';
     }
 
-    // Weapon & Ammo HUD
-    this._el.weaponName.textContent = op.weapon.name;
-    this._el.ammoCur.textContent = me.ammo;
-    this._el.ammoCur.style.color = me.ammo <= Math.ceil(me.maxAmmo * 0.25) ? '#ef4444' : '#f8fafc';
-    this._el.ammoMax.textContent = `/ ${me.maxAmmo}`;
-    if (me.reloading) {
-      this._el.reloadBanner.classList.remove('hidden');
-      this._el.reloadBanner.textContent = `RELOADING... ${me.reloadTimer.toFixed(1)}s`;
-    } else {
+    // Weapon Slots, Grenade & Active Ammo HUD
+    const isSec = me.activeSlot === 'secondary';
+    this._el.slotPrimary.classList.toggle('active', !isSec);
+    this._el.slotSecondary.classList.toggle('active', isSec);
+    this._el.slotPrimaryName.textContent = primaryW.name;
+    this._el.slotSecondaryName.textContent = secondaryW.name;
+
+    this._el.slotGrenadeIcon.textContent = grenadeObj.icon;
+    this._el.slotGrenadeName.textContent = grenadeObj.nameTh;
+    const gCount = me.grenadeCount ?? 0;
+    this._el.slotGrenadeCount.textContent =
+      me.grenadeCooldown > 0 && gCount > 0 ? `${me.grenadeCooldown.toFixed(1)}s` : `×${gCount}`;
+    this._el.slotGrenade.classList.toggle('empty', gCount <= 0);
+    this._el.slotGrenade.classList.toggle('cooldown', gCount > 0 && me.grenadeCooldown > 0);
+
+    this._el.weaponName.textContent = `${activeW.name} (${isSec ? 'อาวุธสั้น' : 'ปืนหลัก'})`;
+    if (activeW.type === 'melee') {
+      this._el.ammoCur.textContent = '∞';
+      this._el.ammoCur.style.color = '#38bdf8';
+      this._el.ammoMax.textContent = 'MELEE';
       this._el.reloadBanner.classList.add('hidden');
+    } else {
+      this._el.ammoCur.textContent = me.ammo;
+      this._el.ammoCur.style.color = me.ammo <= Math.ceil(me.maxAmmo * 0.25) ? '#ef4444' : '#f8fafc';
+      this._el.ammoMax.textContent = `/ ${me.maxAmmo}`;
+      if (me.reloading) {
+        this._el.reloadBanner.classList.remove('hidden');
+        this._el.reloadBanner.textContent = `RELOADING... ${me.reloadTimer.toFixed(1)}s`;
+      } else {
+        this._el.reloadBanner.classList.add('hidden');
+      }
     }
 
     // Update Scoreboard table if visible
@@ -533,6 +733,11 @@ export class TacticalHUD {
         ctx.fillStyle = 'rgba(203, 213, 225, 0.35)';
         ctx.beginPath();
         ctx.arc(mx, my, (d.radius || 5) * scale, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (d.type === 'fire_zone') {
+        ctx.fillStyle = 'rgba(249, 115, 22, 0.42)';
+        ctx.beginPath();
+        ctx.arc(mx, my, (d.radius || 4.5) * scale, 0, Math.PI * 2);
         ctx.fill();
       } else if (d.type === 'med_station') {
         ctx.strokeStyle = '#10b981';

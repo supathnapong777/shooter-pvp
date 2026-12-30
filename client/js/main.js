@@ -8,6 +8,7 @@ import {
   CROUCH_EYE_HEIGHT,
 } from '/shared/constants.js';
 import { getOperator } from '/shared/operators.js';
+import { getPrimaryWeapon, getSecondaryWeapon, getGrenade, getWeaponById } from '/shared/weapons.js';
 import { MAP_DATA } from '/shared/mapData.js';
 import { stepPlayerPhysics } from '/shared/collision.js';
 import { World3D } from './world.js';
@@ -59,6 +60,9 @@ class StrikeProtocolClient {
     this.screenShake = 0;
     this.wasFlashed = false;
     this.menuOpen = false;
+    this.localActiveSlot = 'primary';
+    this.switchGraceUntil = 0;
+    this.lastGrenadeClientAt = 0;
 
     this.controls = new FPSControls(this.canvas, {
       onLockChange: (locked) => {
@@ -73,11 +77,13 @@ class StrikeProtocolClient {
         this.viewModel.addMouseSway(dx, dy);
       },
       getAdsSensScale: () => {
-        const op = getOperator(this.me?.operatorId || 'striker');
-        return op.weapon.scopeOverlay ? 0.35 : 0.65;
+        const w = this._getMyActiveWeapon();
+        return w.scopeOverlay ? 0.35 : 0.65;
       },
       isInMatch: () => this.joined,
       onReload: () => {
+        const w = this._getMyActiveWeapon();
+        if (w.type === 'melee') return;
         if (this.me?.alive && !this.me.reloading && this.me.ammo < this.me.maxAmmo) {
           this.send({ type: 'reload' });
           this.audio.playReload();
@@ -86,6 +92,12 @@ class StrikeProtocolClient {
       onSkill: () => {
         if (!this.me?.alive) return;
         this.send({ type: 'skill', yaw: this.controls.yaw, pitch: this.controls.pitch });
+      },
+      onSwitchWeapon: (slot) => {
+        this._switchWeapon(slot);
+      },
+      onThrowGrenade: () => {
+        this._throwGrenade();
       },
       onToggleOperatorMenu: () => {
         if (this.hud.isOperatorModalOpen()) {
@@ -109,8 +121,8 @@ class StrikeProtocolClient {
       onModalStateChange: (open) => {
         this.menuOpen = open;
       },
-      onChangeOperator: (operatorId) => {
-        this.send({ type: 'change_operator', operatorId });
+      onApplyLoadout: (cfg) => {
+        this.send({ type: 'change_loadout', ...cfg });
       },
       onSwitchTeam: () => {
         this.send({ type: 'switch_team' });
@@ -145,7 +157,7 @@ class StrikeProtocolClient {
     requestAnimationFrame((t) => this.loop(t));
   }
 
-  deployToMatch({ name, operatorId, mode, botCount }) {
+  deployToMatch({ name, operatorId, primaryId, secondaryId, grenadeId, mode, botCount }) {
     this.audio.unlock();
     const proto = location.protocol === 'https:' ? 'wss' : 'ws';
     const wsUrl = `${proto}://${location.host}`;
@@ -160,6 +172,9 @@ class StrikeProtocolClient {
         type: 'join',
         name,
         operatorId,
+        primaryId,
+        secondaryId,
+        grenadeId,
         mode,
         botCount,
         applyMatchConfig: true,
@@ -189,6 +204,52 @@ class StrikeProtocolClient {
     }
   }
 
+  _getMyActiveWeapon() {
+    if (!this.me) return getPrimaryWeapon('m4a1');
+    const slot = performance.now() < this.switchGraceUntil ? this.localActiveSlot : this.me.activeSlot || 'primary';
+    return slot === 'secondary'
+      ? getSecondaryWeapon(this.me.secondaryId)
+      : getPrimaryWeapon(this.me.primaryId);
+  }
+
+  _switchWeapon(slot) {
+    if (!this.me || !this.me.alive || this.serverState?.matchState !== 'playing') return;
+    const target =
+      slot === 'toggle'
+        ? this.localActiveSlot === 'primary'
+          ? 'secondary'
+          : 'primary'
+        : slot === 'secondary'
+          ? 'secondary'
+          : 'primary';
+    if (target === this.localActiveSlot) return;
+
+    this.localActiveSlot = target;
+    this.switchGraceUntil = performance.now() + 260;
+    this.send({ type: 'switch_weapon', slot: target });
+    this.audio.playWeaponSwitch();
+
+    const op = getOperator(this.me.operatorId);
+    const w = target === 'secondary' ? getSecondaryWeapon(this.me.secondaryId) : getPrimaryWeapon(this.me.primaryId);
+    this.viewModel.setWeapon(w.id, op.accentColor);
+  }
+
+  _throwGrenade() {
+    if (!this.me || !this.me.alive || this.serverState?.matchState !== 'playing') return;
+    const now = performance.now();
+    if ((this.me.grenadeCount ?? 0) <= 0 || (this.me.grenadeCooldown ?? 0) > 0 || now - this.lastGrenadeClientAt < 1100) {
+      return;
+    }
+    this.lastGrenadeClientAt = now;
+    this.send({
+      type: 'throw_grenade',
+      yaw: this.controls.yaw,
+      pitch: this.controls.pitch,
+    });
+    this.viewModel.triggerThrow();
+    this.audio.playGrenadeThrow(0);
+  }
+
   _handleServerMessage(msg) {
     switch (msg.type) {
       case 'welcome': {
@@ -200,10 +261,12 @@ class StrikeProtocolClient {
         this.localState.vy = 0;
         this.controls.yaw = msg.yaw || 0;
         this.controls.pitch = 0;
-        this.viewModel.setOperator(msg.operatorId);
+        this.localActiveSlot = msg.activeSlot || 'primary';
+        const op = getOperator(msg.operatorId);
+        this.viewModel.setWeapon(msg.primaryId || op.defaultPrimaryId, op.accentColor);
         this.hud.showInMatch();
         this.controls.requestLock();
-        this.hud.showToast(`เข้าสู่สนามรบ OUTPOST ECHO — กด [E] ใช้สกิล | กด [B] เปลี่ยนตัวละคร`, 4.0);
+        this.hud.showToast(`เข้าสู่ OUTPOST ECHO — [1/2] สลับปืน | [G] ขว้างระเบิด | [E] สกิล | [B] เปลี่ยนอาวุธ`, 4.5);
         break;
       }
 
@@ -214,7 +277,9 @@ class StrikeProtocolClient {
         this.localState.vy = 0;
         this.controls.yaw = msg.yaw || 0;
         this.controls.pitch = 0;
-        this.viewModel.setOperator(msg.operatorId);
+        this.localActiveSlot = msg.activeSlot || 'primary';
+        const op = getOperator(msg.operatorId);
+        this.viewModel.setWeapon(msg.primaryId || op.defaultPrimaryId, op.accentColor);
         break;
       }
 
@@ -226,13 +291,21 @@ class StrikeProtocolClient {
         break;
       }
 
+      case 'loadout_changed':
       case 'operator_changed': {
         const op = getOperator(msg.operatorId);
+        const primary = getPrimaryWeapon(msg.primaryId || op.defaultPrimaryId);
+        const secondary = getSecondaryWeapon(msg.secondaryId || op.defaultSecondaryId);
+        const grenade = getGrenade(msg.grenadeId || op.defaultGrenadeId);
         if (msg.immediate) {
-          this.viewModel.setOperator(op.id);
-          this.hud.showToast(`เปลี่ยนตัวละครเป็น ${op.name} (${op.weapon.name}) แล้ว`, 2.5);
+          this.localActiveSlot = 'primary';
+          this.viewModel.setWeapon(primary.id, op.accentColor);
+          this.hud.showToast(
+            `เปลี่ยนชุดเป็น ${op.name} | ${primary.name} + ${secondary.name} + ${grenade.nameTh}`,
+            3.2
+          );
         } else {
-          this.hud.showToast(`จะเปลี่ยนเป็น ${op.name} ในการเกิดใหม่ครั้งถัดไป`, 3.0);
+          this.hud.showToast(`บันทึกชุด ${op.name} (${primary.name} / ${secondary.name}) — ใช้ตอนเกิดใหม่`, 3.2);
         }
         break;
       }
@@ -263,7 +336,11 @@ class StrikeProtocolClient {
         this.serverState = msg;
         this.me = msg.players.find((p) => p.id === this.myId) || null;
         if (this.me) {
-          this.viewModel.setOperator(this.me.operatorId);
+          const op = getOperator(this.me.operatorId);
+          if (performance.now() >= this.switchGraceUntil) {
+            this.localActiveSlot = this.me.activeSlot || 'primary';
+            this.viewModel.setWeapon(this.me.activeWeaponId || this.me.primaryId, op.accentColor);
+          }
           // Flashbang ringing sound edge trigger
           if (this.me.flashTimer > 0.4 && !this.wasFlashed) {
             this.audio.playFlashRing(this.me.flashIntensity || 0.8);
@@ -290,14 +367,27 @@ class StrikeProtocolClient {
           const dist = Math.hypot(ev.from.x - this.localState.x, ev.from.z - this.localState.z);
           this.audio.playGunshot(ev.suppressed ? 'suppressed' : ev.weaponType, dist);
         }
+      } else if (ev.type === 'melee') {
+        if (ev.to && ev.hitType && ev.hitType !== 'none') {
+          this.world.spawnImpact(ev.to, ev.hitType);
+        }
+        if (ev.shooterId !== this.myId) {
+          const dist = Math.hypot(ev.from.x - this.localState.x, ev.from.z - this.localState.z);
+          this.audio.playMelee(ev.hitType !== 'none', dist);
+        }
+      } else if (ev.type === 'grenade_throw') {
+        if (ev.playerId !== this.myId) {
+          const dist = Math.hypot(ev.x - this.localState.x, ev.z - this.localState.z);
+          this.audio.playGrenadeThrow(dist);
+        }
       } else if (ev.type === 'kill') {
         this.hud.addKillFeed(ev, this.myId);
       } else if (ev.type === 'explosion') {
         this.world.spawnExplosion(ev);
         const dist = Math.hypot(ev.x - this.localState.x, ev.z - this.localState.z);
         this.audio.playExplosion(ev.kind, dist);
-        if (ev.kind === 'c4' && dist < 18) {
-          this.screenShake = Math.min(0.14, this.screenShake + (1 - dist / 18) * 0.11);
+        if ((ev.kind === 'c4' || ev.kind === 'frag' || ev.kind === 'incendiary') && dist < 18) {
+          this.screenShake = Math.min(0.14, this.screenShake + (1 - dist / 18) * 0.1);
         }
       } else if (ev.type === 'skill_used') {
         if (ev.playerId === this.myId) {
@@ -338,16 +428,18 @@ class StrikeProtocolClient {
     }
 
     const op = getOperator(this.me.operatorId);
+    const activeW = this._getMyActiveWeapon();
+    const isMelee = activeW.type === 'melee';
     const k = this.controls.keys;
 
     let fwd = (k.forward ? 1 : 0) - (k.backward ? 1 : 0);
     let side = (k.right ? 1 : 0) - (k.left ? 1 : 0);
     const isMoving = fwd !== 0 || side !== 0;
     const isCrouched = k.crouch;
-    const isAds = this.controls.mouseDownRight && !this.me.reloading;
+    const isAds = this.controls.mouseDownRight && !this.me.reloading && !isMelee;
     const isSprinting = k.sprint && fwd > 0 && !isCrouched && !isAds && !this.controls.mouseDownLeft;
 
-    let speed = BASE_MOVE_SPEED * op.speedMult;
+    let speed = BASE_MOVE_SPEED * op.speedMult * (activeW.moveMult || 1.0);
     if (this.me.adrenaline) speed *= 1.4;
     if (isSprinting) speed *= SPRINT_MULTIPLIER;
     else if (isCrouched) speed *= CROUCH_MULTIPLIER;
@@ -386,13 +478,20 @@ class StrikeProtocolClient {
       }
     }
 
-    // Weapon shooting logic (supports auto hold & semi-auto/bolt click)
-    const wantsFire = op.weapon.auto ? this.controls.mouseDownLeft : this.controls.justClickedLeft;
+    // Weapon shooting / melee logic (supports auto hold, semi-auto/bolt & melee slash)
+    const wantsFire = activeW.auto ? this.controls.mouseDownLeft : this.controls.justClickedLeft;
     this.controls.justClickedLeft = false;
 
     const now = performance.now();
-    const fireInterval = (60 / op.weapon.rpm) * 1000;
-    if (this.controls.locked && wantsFire && !this.me.reloading && this.me.ammo > 0 && now - this.lastShotClientAt >= fireInterval) {
+    const inSwitchGrace = now < this.switchGraceUntil;
+    const isReloadingNow = inSwitchGrace ? false : this.me.reloading;
+    const activeAmmo =
+      this.localActiveSlot === 'secondary'
+        ? this.me.secondaryAmmo ?? this.me.ammo
+        : this.me.primaryAmmo ?? this.me.ammo;
+    const fireInterval = (60 / activeW.rpm) * 1000;
+    const hasAmmo = isMelee || activeAmmo > 0;
+    if (this.controls.locked && wantsFire && !isReloadingNow && hasAmmo && now - this.lastShotClientAt >= fireInterval) {
       this.lastShotClientAt = now;
       this.send({
         type: 'shoot',
@@ -402,21 +501,25 @@ class StrikeProtocolClient {
         crouched: isCrouched,
       });
 
-      // Local immediate feel: audio, viewmodel kick & camera recoil
-      this.audio.playGunshot(op.weapon.suppressed ? 'suppressed' : op.weapon.soundType, 0);
-      const recoilMult = (this.me.adrenaline ? 0.5 : 1.0) * (isAds ? 0.72 : 1.0) * (isCrouched ? 0.75 : 1.0);
-      this.viewModel.triggerFire(recoilMult, op.weapon.suppressed);
-      this.controls.applyRecoil(
-        op.weapon.recoilPitch * recoilMult,
-        (Math.random() - 0.5) * 2 * op.weapon.recoilYaw * recoilMult
-      );
+      if (isMelee) {
+        this.audio.playMelee(false, 0);
+        this.viewModel.triggerFire(1, true);
+      } else {
+        this.audio.playGunshot(activeW.suppressed ? 'suppressed' : activeW.soundType, 0);
+        const recoilMult = (this.me.adrenaline ? 0.5 : 1.0) * (isAds ? 0.72 : 1.0) * (isCrouched ? 0.75 : 1.0);
+        this.viewModel.triggerFire(recoilMult, activeW.suppressed);
+        this.controls.applyRecoil(
+          activeW.recoilPitch * recoilMult,
+          (Math.random() - 0.5) * 2 * activeW.recoilYaw * recoilMult
+        );
+      }
     }
 
     // Smooth camera eye height & FOV zoom
     const targetEye = isCrouched ? CROUCH_EYE_HEIGHT : EYE_HEIGHT;
     this.currentEyeY += (targetEye - this.currentEyeY) * Math.min(1, dt * 14);
 
-    const targetFov = isAds ? op.weapon.adsFov : isSprinting ? 82 : 75;
+    const targetFov = isAds ? activeW.adsFov : isSprinting ? 82 : 75;
     if (Math.abs(targetFov - this.currentFov) > 0.05) {
       this.currentFov += (targetFov - this.currentFov) * Math.min(1, dt * 14);
       this.camera.fov = this.currentFov;
@@ -432,12 +535,12 @@ class StrikeProtocolClient {
     this.camera.rotation.y = this.controls.yaw;
     this.camera.rotation.x = this.controls.pitch;
 
-    const hideForScope = isAds && op.weapon.scopeOverlay && !this.me.reloading;
+    const hideForScope = isAds && activeW.scopeOverlay && !this.me.reloading;
     this.viewModel.update(dt, {
       ads: isAds,
       sprinting: isSprinting,
       moving: isMoving && this.localState.grounded,
-      reloading: this.me.reloading,
+      reloading: this.me.reloading && !isMelee,
       alive: this.me.alive,
       hideForScope,
     });

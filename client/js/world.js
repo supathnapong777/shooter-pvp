@@ -264,6 +264,17 @@ export class World3D {
         entry.group.rotation.y += 0.008;
         const fade = Math.min(1, d.ttl / 1.8);
         entry.mat.opacity = 0.88 * fade;
+      } else if (d.type === 'fire_zone') {
+        const now = performance.now() * 0.008;
+        const fade = Math.min(1, d.ttl / 1.2);
+        entry.ringMat.opacity = (0.55 + Math.sin(now * 1.4) * 0.2) * fade;
+        entry.coreMat.opacity = 0.28 * fade;
+        for (let f = 0; f < entry.flames.length; f++) {
+          const fl = entry.flames[f];
+          const s = (0.7 + Math.sin(now * 1.7 + f * 1.3) * 0.35) * fade;
+          fl.scale.set(1, Math.max(0.1, s), 1);
+          fl.position.y = fl.userData.baseY + Math.sin(now * 2.1 + f) * 0.08;
+        }
       }
     }
 
@@ -457,6 +468,51 @@ export class World3D {
       return { group, mat };
     }
 
+    if (d.type === 'fire_zone') {
+      const r = d.radius || 4.5;
+      const ringMat = new THREE.MeshBasicMaterial({
+        color: 0xf97316,
+        side: THREE.DoubleSide,
+        transparent: true,
+        opacity: 0.72,
+      });
+      const ring = new THREE.Mesh(new THREE.RingGeometry(r - 0.22, r, 36), ringMat);
+      ring.rotation.x = -Math.PI / 2;
+      ring.position.y = 0.06;
+      group.add(ring);
+
+      const coreMat = new THREE.MeshBasicMaterial({
+        color: 0xea580c,
+        side: THREE.DoubleSide,
+        transparent: true,
+        opacity: 0.28,
+      });
+      const core = new THREE.Mesh(new THREE.CircleGeometry(r, 32), coreMat);
+      core.rotation.x = -Math.PI / 2;
+      core.position.y = 0.05;
+      group.add(core);
+
+      const flameMat1 = new THREE.MeshBasicMaterial({ color: 0xff5722, transparent: true, opacity: 0.85 });
+      const flameMat2 = new THREE.MeshBasicMaterial({ color: 0xfacc15, transparent: true, opacity: 0.9 });
+      const flames = [];
+      for (let k = 0; k < 14; k++) {
+        const ang = (k / 14) * Math.PI * 2 + (k % 2) * 0.2;
+        const dist = k === 0 ? 0 : (0.35 + ((k * 37) % 10) / 14) * (r * 0.88);
+        const h = 0.65 + (k % 3) * 0.28;
+        const cone = new THREE.Mesh(new THREE.ConeGeometry(0.28 + (k % 2) * 0.14, h, 6), k % 2 === 0 ? flameMat1 : flameMat2);
+        cone.position.set(Math.cos(ang) * dist, h * 0.45, Math.sin(ang) * dist);
+        cone.userData.baseY = h * 0.45;
+        group.add(cone);
+        flames.push(cone);
+      }
+
+      const light = new THREE.PointLight(0xff6b00, 2.2, r * 2.4);
+      light.position.y = 1.1;
+      group.add(light);
+
+      return { group, flames, ringMat, coreMat };
+    }
+
     return { group };
   }
 
@@ -466,10 +522,7 @@ export class World3D {
       active.add(pr.id);
       let mesh = this.projectileMeshes.get(pr.id);
       if (!mesh) {
-        mesh = new THREE.Mesh(
-          new THREE.CylinderGeometry(0.06, 0.06, 0.22, 8),
-          new THREE.MeshStandardMaterial({ color: 0xd4d4d8, metalness: 0.7, roughness: 0.3 })
-        );
+        mesh = this._createProjectileMesh(pr.type);
         this.scene.add(mesh);
         this.projectileMeshes.set(pr.id, mesh);
       }
@@ -484,6 +537,35 @@ export class World3D {
         this.projectileMeshes.delete(id);
       }
     }
+  }
+
+  _createProjectileMesh(type) {
+    const g = new THREE.Group();
+    if (type === 'frag') {
+      const body = new THREE.Mesh(
+        new THREE.SphereGeometry(0.09, 10, 8),
+        new THREE.MeshStandardMaterial({ color: 0x4d7c0f, metalness: 0.45, roughness: 0.55 })
+      );
+      const cap = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.03, 0.03, 0.06, 6),
+        new THREE.MeshStandardMaterial({ color: 0x27272a, metalness: 0.7, roughness: 0.3 })
+      );
+      cap.position.y = 0.09;
+      g.add(body, cap);
+      return g;
+    }
+    const bodyColor = type === 'smoke' ? 0x64748b : type === 'incendiary' ? 0x3f3f46 : 0xd4d4d8;
+    const bandColor = type === 'smoke' ? 0x22c55e : type === 'incendiary' ? 0xf97316 : 0xfacc15;
+    const body = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.06, 0.06, 0.22, 8),
+      new THREE.MeshStandardMaterial({ color: bodyColor, metalness: 0.65, roughness: 0.35 })
+    );
+    const band = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.064, 0.064, 0.045, 8),
+      new THREE.MeshBasicMaterial({ color: bandColor })
+    );
+    g.add(body, band);
+    return g;
   }
 
   // =========================================================================
@@ -541,8 +623,8 @@ export class World3D {
   spawnExplosion(ev) {
     const pos = new THREE.Vector3(ev.x, ev.y, ev.z);
 
-    if (ev.kind === 'c4' || ev.kind === 'deployable_break') {
-      const maxR = ev.kind === 'c4' ? ev.radius * 0.72 : 1.6;
+    if (ev.kind === 'c4' || ev.kind === 'frag' || ev.kind === 'deployable_break') {
+      const maxR = ev.kind === 'c4' || ev.kind === 'frag' ? ev.radius * 0.72 : 1.6;
       const fire = new THREE.Mesh(
         new THREE.SphereGeometry(1, 14, 10),
         new THREE.MeshBasicMaterial({ color: 0xff6b00, transparent: true, opacity: 0.9 })
@@ -576,6 +658,40 @@ export class World3D {
           const s = 1 + t * (ev.radius || 4);
           fx.mesh.scale.set(s, s, s);
           fx.mesh.material.opacity = 0.85 * (1 - t);
+        },
+      });
+    } else if (ev.kind === 'smoke') {
+      const puff = new THREE.Mesh(
+        new THREE.SphereGeometry(0.9, 10, 8),
+        new THREE.MeshBasicMaterial({ color: 0xe2e8f0, transparent: true, opacity: 0.75 })
+      );
+      puff.position.copy(pos);
+      this.scene.add(puff);
+      this.fxList.push({
+        mesh: puff,
+        life: 0.45,
+        maxLife: 0.45,
+        onUpdate: (fx, t) => {
+          const s = 1 + t * 4.2;
+          fx.mesh.scale.set(s, s, s);
+          fx.mesh.material.opacity = 0.75 * (1 - t);
+        },
+      });
+    } else if (ev.kind === 'incendiary') {
+      const burst = new THREE.Mesh(
+        new THREE.SphereGeometry(0.8, 12, 10),
+        new THREE.MeshBasicMaterial({ color: 0xff6b00, transparent: true, opacity: 0.92 })
+      );
+      burst.position.copy(pos);
+      this.scene.add(burst);
+      this.fxList.push({
+        mesh: burst,
+        life: 0.4,
+        maxLife: 0.4,
+        onUpdate: (fx, t) => {
+          const s = 1 + t * (ev.radius || 4.5) * 0.75;
+          fx.mesh.scale.set(s, s * 0.45, s);
+          fx.mesh.material.opacity = 0.92 * (1 - t);
         },
       });
     } else if (ev.kind === 'flashbang') {
