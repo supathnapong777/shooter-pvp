@@ -145,8 +145,13 @@
 
     <!-- Bottom-Left Health & Operator Info -->
     <div class="hud-bottom-left">
-      <div id="hud-op-badge" class="hud-op-badge">STRIKER // จู่โจม</div>
-      <div id="status-pills" class="status-pills"></div>
+      <div class="hud-op-row">
+        <img id="hud-op-avatar" class="hud-op-avatar" src="/assets/operators/striker.svg" alt="Operator" />
+        <div class="hud-op-meta">
+          <div id="hud-op-badge" class="hud-op-badge">STRIKER // จู่โจม</div>
+          <div id="status-pills" class="status-pills"></div>
+        </div>
+      </div>
       <div class="vital-row">
         <span class="vital-label">HP</span>
         <div class="vital-bar"><div id="hp-bar-fill" class="vital-fill"></div></div>
@@ -178,24 +183,31 @@
       <div class="loadout-hud-slots">
         <div id="slot-primary" class="hud-slot active">
           <span class="slot-key">1</span>
+          <img id="slot-primary-img" class="slot-thumb" src="/assets/weapons/m4a1.svg" alt="Primary" />
           <span id="slot-primary-name" class="slot-name">M4A1 Tactical</span>
         </div>
         <div id="slot-secondary" class="hud-slot">
           <span class="slot-key">2</span>
+          <img id="slot-secondary-img" class="slot-thumb" src="/assets/weapons/m1911.svg" alt="Secondary" />
           <span id="slot-secondary-name" class="slot-name">M1911 Tactical</span>
         </div>
         <div id="slot-grenade" class="hud-slot grenade-slot">
           <span class="slot-key">G</span>
-          <span id="slot-grenade-icon" class="slot-ico">💣</span>
+          <img id="slot-grenade-img" class="slot-thumb grenade-thumb" src="/assets/grenades/frag.svg" alt="Grenade" />
           <span id="slot-grenade-name" class="slot-name">M67 Frag</span>
           <span id="slot-grenade-count" class="slot-count">×2</span>
         </div>
       </div>
       <div id="reload-banner" class="reload-banner hidden">RELOADING...</div>
-      <div id="weapon-name" class="weapon-name">M4A1 Tactical</div>
-      <div class="ammo-readout">
-        <span id="ammo-cur" class="ammo-cur">30</span>
-        <span id="ammo-max" class="ammo-max">/ 30</span>
+      <div class="active-weapon-bar">
+        <img id="hud-active-weapon-img" class="hud-active-weapon-img" src="/assets/weapons/m4a1.svg" alt="Active Weapon" />
+        <div class="active-weapon-text">
+          <div id="weapon-name" class="weapon-name">M4A1 Tactical</div>
+          <div class="ammo-readout">
+            <span id="ammo-cur" class="ammo-cur">30</span>
+            <span id="ammo-max" class="ammo-max">/ 30</span>
+          </div>
+        </div>
       </div>
     </div>
 
@@ -203,7 +215,10 @@
     <div id="death-overlay" class="center-modal hidden">
       <div class="death-card">
         <div class="death-title">KILLED IN ACTION</div>
-        <div class="death-sub">ถูกกำจัดโดย <strong id="death-killer">ENEMY</strong> ด้วย <span id="death-weapon">M4A1</span></div>
+        <div class="death-killer-row">
+          <img id="death-killer-avatar" class="death-killer-avatar hidden" src="" alt="Killer" />
+          <div class="death-sub">ถูกกำจัดโดย <strong id="death-killer">ENEMY</strong> ด้วย <span id="death-weapon">M4A1</span></div>
+        </div>
         <div id="death-countdown" class="death-timer">เกิดใหม่ใน 3.5 วิ</div>
         <button id="death-switch-op-btn" class="btn-secondary">เปลี่ยนตัวละคร / อาวุธ [B]</button>
       </div>

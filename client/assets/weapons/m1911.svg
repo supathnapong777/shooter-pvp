@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 220" width="480" height="220">
+  <defs>
+    <radialGradient id="wbg_m1911" cx="50%" cy="50%" r="62%">
+      <stop offset="0%" stop-color="#94a3b8" stop-opacity="0.22"/>
+      <stop offset="52%" stop-color="#151f2e" stop-opacity="1"/>
+      <stop offset="100%" stop-color="#0d1420" stop-opacity="1"/>
+    </radialGradient>
+    <linearGradient id="steel_m1911" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#525d6b"/>
+      <stop offset="35%" stop-color="#2b323b"/>
+      <stop offset="100%" stop-color="#15191f"/>
+    </linearGradient>
+    <linearGradient id="dark_m1911" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#353d47"/>
+      <stop offset="100%" stop-color="#12161b"/>
+    </linearGradient>
+    <linearGradient id="chrome_m1911" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#f1f5f9"/>
+      <stop offset="42%" stop-color="#94a3b8"/>
+      <stop offset="65%" stop-color="#cbd5e1"/>
+      <stop offset="100%" stop-color="#475569"/>
+    </linearGradient>
+    <linearGradient id="wood_m1911" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#8b5a2b"/>
+      <stop offset="50%" stop-color="#6b3e1d"/>
+      <stop offset="100%" stop-color="#472812"/>
+    </linearGradient>
+    <linearGradient id="fde_m1911" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#bfa67a"/>
+      <stop offset="55%" stop-color="#9a825a"/>
+      <stop offset="100%" stop-color="#6e5a3b"/>
+    </linearGradient>
+    <linearGradient id="olive_m1911" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#657554"/>
+      <stop offset="55%" stop-color="#48543d"/>
+      <stop offset="100%" stop-color="#2c3425"/>
+    </linearGradient>
+    <filter id="wsh_m1911" x="-10%" y="-10%" width="120%" height="130%">
+      <feDropShadow dx="0" dy="8" stdDeviation="6" flood-color="#000000" flood-opacity="0.65"/>
+    </filter>
+  </defs>
+  <rect width="480" height="220" fill="url(#wbg_m1911)"/>
+  <g opacity="0.08" stroke="#94a3b8" stroke-width="1">
+    <line x1="0" y1="110" x2="480" y2="110" stroke-dasharray="6 6"/>
+    <line x1="240" y1="0" x2="240" y2="220" stroke-dasharray="6 6"/>
+  </g>
+  <g filter="url(#wsh_m1911)">
+    
+    <!-- Classic M1911 Slide -->
+    <path d="M138 56 L354 56 L354 96 L138 96 Z" fill="url(#steel_m1911)" stroke="#090d14" stroke-width="2.5"/>
+    <line x1="152" y1="62" x2="148" y2="90" stroke="#181c22" stroke-width="2.5"/><line x1="159" y1="62" x2="155" y2="90" stroke="#181c22" stroke-width="2.5"/><line x1="166" y1="62" x2="162" y2="90" stroke="#181c22" stroke-width="2.5"/><line x1="173" y1="62" x2="169" y2="90" stroke="#181c22" stroke-width="2.5"/><line x1="180" y1="62" x2="176" y2="90" stroke="#181c22" stroke-width="2.5"/>
+    <!-- Skeleton Hammer -->
+    <circle cx="132" cy="68" r="9" fill="none" stroke="#94a3b8" stroke-width="4"/>
+    <!-- Frame & Trigger Guard -->
+    <path d="M138 96 L342 96 L338 114 L244 114 L236 138 L194 138 L174 196 L122 188 L142 114 L126 106 Z" fill="url(#dark_m1911)" stroke="#090d14" stroke-width="2.5"/>
+    <path d="M202 114 L232 114 L228 132 L198 132 Z" fill="#101824"/>
+    <!-- Textured Grip Panel -->
+    <polygon points="146,118 182,122 166,184 132,178" fill="#2c241d" stroke="#0f172a" stroke-width="2"/>
+    <!-- Tritium Iron Sights -->
+    <rect x="144" y="49" width="12" height="7" fill="#1e242c"/>
+    <circle cx="150" cy="52" r="2.2" fill="#4ade80"/>
+    <rect x="338" y="49" width="9" height="7" fill="#1e242c"/>
+    <circle cx="342" cy="52" r="2.2" fill="#4ade80"/>
+  
+  </g>
+</svg>

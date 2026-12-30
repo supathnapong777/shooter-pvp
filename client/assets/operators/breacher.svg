@@ -1,0 +1,136 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400">
+  <defs>
+    <radialGradient id="bg_breacher" cx="50%" cy="38%" r="68%">
+      <stop offset="0%" stop-color="#ef4444" stop-opacity="0.34"/>
+      <stop offset="48%" stop-color="#152031" stop-opacity="1"/>
+      <stop offset="100%" stop-color="#090d14" stop-opacity="1"/>
+    </radialGradient>
+    <linearGradient id="uni_breacher" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#48413c"/>
+      <stop offset="100%" stop-color="#15191f"/>
+    </linearGradient>
+    <linearGradient id="vest_breacher" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#221e1c"/>
+      <stop offset="100%" stop-color="#0e1116"/>
+    </linearGradient>
+    <linearGradient id="helm_breacher" x1="0.2" y1="0" x2="0.9" y2="1">
+      <stop offset="0%" stop-color="#59504a"/>
+      <stop offset="65%" stop-color="#48413c"/>
+      <stop offset="100%" stop-color="#11151b"/>
+    </linearGradient>
+    <linearGradient id="skin_breacher" x1="0" y1="0" x2="0.8" y2="1">
+      <stop offset="0%" stop-color="#d7ae8c"/>
+      <stop offset="60%" stop-color="#b48361"/>
+      <stop offset="100%" stop-color="#7c5239"/>
+    </linearGradient>
+    <linearGradient id="rim_breacher" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#ef4444" stop-opacity="0.95"/>
+      <stop offset="30%" stop-color="#ef4444" stop-opacity="0"/>
+      <stop offset="72%" stop-color="#ef4444" stop-opacity="0"/>
+      <stop offset="100%" stop-color="#ef4444" stop-opacity="0.85"/>
+    </linearGradient>
+    <linearGradient id="fadeBottom_breacher" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#090d14" stop-opacity="0"/>
+      <stop offset="100%" stop-color="#090d14" stop-opacity="0.92"/>
+    </linearGradient>
+    <filter id="glow_breacher" x="-25%" y="-25%" width="150%" height="150%">
+      <feGaussianBlur stdDeviation="4" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+
+  <!-- Studio Tactical Backdrop -->
+  <rect width="400" height="400" fill="url(#bg_breacher)"/>
+  <g opacity="0.1" stroke="#94a3b8" stroke-width="1">
+    <line x1="0" y1="80" x2="400" y2="80"/>
+    <line x1="0" y1="160" x2="400" y2="160"/>
+    <line x1="0" y1="240" x2="400" y2="240"/>
+    <line x1="0" y1="320" x2="400" y2="320"/>
+    <line x1="100" y1="0" x2="100" y2="400"/>
+    <line x1="200" y1="0" x2="200" y2="400"/>
+    <line x1="300" y1="0" x2="300" y2="400"/>
+  </g>
+  <circle cx="200" cy="155" r="118" fill="none" stroke="#ef4444" stroke-opacity="0.18" stroke-width="1.5" stroke-dasharray="6 8"/>
+  <g fill="#ef4444" opacity="0.5">
+    <circle cx="52" cy="96" r="2.2"/><circle cx="348" cy="78" r="2.5"/><circle cx="322" cy="235" r="1.8"/>
+    <circle cx="72" cy="264" r="2"/><circle cx="290" cy="64" r="1.6"/><circle cx="110" cy="72" r="1.8"/>
+  </g>
+  
+
+  <!-- Back-Mounted Gear -->
+  
+
+  <!-- Torso, Shoulders & Tactical Plate Carrier -->
+  <g>
+    <!-- Shoulders / Sleeves -->
+    <path d="M58 400 C62 308 86 266 138 250 L262 250 C314 266 338 308 342 400 Z" fill="url(#uni_breacher)" stroke="#0b0f16" stroke-width="3"/>
+    <!-- Rim light shoulder highlight -->
+    <path d="M62 398 C66 310 90 269 140 253 L260 253 C310 269 334 310 338 398" fill="none" stroke="url(#rim_breacher)" stroke-width="3"/>
+    <!-- Shoulder Armor Pads -->
+    <path d="M74 300 Q102 278 130 288 L124 352 Q92 348 70 336 Z" fill="#59504a" opacity="0.85" stroke="#0d1117" stroke-width="2"/>
+    <path d="M326 300 Q298 278 270 288 L276 352 Q308 348 330 336 Z" fill="#59504a" opacity="0.85" stroke="#0d1117" stroke-width="2"/>
+    <!-- Accent shoulder patches -->
+    <rect x="86" y="302" width="24" height="14" rx="2" fill="#ef4444" opacity="0.85"/>
+    <rect x="290" y="302" width="24" height="14" rx="2" fill="#ef4444" opacity="0.85"/>
+
+    <!-- Neck / Tactical Collar -->
+    <path d="M162 222 L238 222 L250 264 Q200 282 150 264 Z" fill="#181e26" stroke="#0b0f16" stroke-width="2.5"/>
+    <rect x="176" y="210" width="48" height="36" rx="12" fill="url(#skin_breacher)"/>
+
+    <!-- Plate Carrier Vest -->
+    <path d="M132 252 L162 246 L174 268 L226 268 L238 246 L268 252 L282 398 L118 398 Z" fill="url(#vest_breacher)" stroke="#090d14" stroke-width="3"/>
+    <!-- Shoulder Straps & Buckles -->
+    <rect x="142" y="246" width="22" height="44" rx="3" fill="#2a313b" stroke="#0b0f16" stroke-width="1.5"/>
+    <rect x="236" y="246" width="22" height="44" rx="3" fill="#2a313b" stroke="#0b0f16" stroke-width="1.5"/>
+    <rect x="145" y="274" width="16" height="9" rx="2" fill="#475569"/>
+    <rect x="239" y="274" width="16" height="9" rx="2" fill="#475569"/>
+    <!-- MOLLE Webbing -->
+    <g stroke="#334155" stroke-width="3" opacity="0.75">
+      <line x1="146" y1="308" x2="254" y2="308"/>
+      <line x1="142" y1="322" x2="258" y2="322"/>
+      <line x1="138" y1="336" x2="262" y2="336"/>
+    </g>
+    <!-- Chest Magazine Pouches -->
+    <rect x="136" y="346" width="38" height="50" rx="4" fill="#1e252e" stroke="#0b0f16" stroke-width="2"/>
+    <rect x="181" y="346" width="38" height="50" rx="4" fill="#1e252e" stroke="#0b0f16" stroke-width="2"/>
+    <rect x="226" y="346" width="38" height="50" rx="4" fill="#1e252e" stroke="#0b0f16" stroke-width="2"/>
+    <!-- Accent Chest Strip -->
+    <rect x="172" y="286" width="56" height="10" rx="2" fill="#ef4444" opacity="0.9"/>
+    
+      <!-- Red 12-Gauge Shotgun Shells Bandolier -->
+      <g>
+        <rect x="145" y="302" width="11" height="26" rx="2" fill="#dc2626" stroke="#0f172a" stroke-width="1.5"/><rect x="145" y="321" width="11" height="7" fill="#d97706"/><rect x="163" y="302" width="11" height="26" rx="2" fill="#dc2626" stroke="#0f172a" stroke-width="1.5"/><rect x="163" y="321" width="11" height="7" fill="#d97706"/><rect x="181" y="302" width="11" height="26" rx="2" fill="#dc2626" stroke="#0f172a" stroke-width="1.5"/><rect x="181" y="321" width="11" height="7" fill="#d97706"/><rect x="199" y="302" width="11" height="26" rx="2" fill="#dc2626" stroke="#0f172a" stroke-width="1.5"/><rect x="199" y="321" width="11" height="7" fill="#d97706"/><rect x="217" y="302" width="11" height="26" rx="2" fill="#dc2626" stroke="#0f172a" stroke-width="1.5"/><rect x="217" y="321" width="11" height="7" fill="#d97706"/><rect x="235" y="302" width="11" height="26" rx="2" fill="#dc2626" stroke="#0f172a" stroke-width="1.5"/><rect x="235" y="321" width="11" height="7" fill="#d97706"/>
+      </g>
+      <!-- M84 Flashbang on Rig -->
+      <rect x="248" y="294" width="16" height="32" rx="3" fill="#94a3b8" stroke="#0f172a" stroke-width="2"/>
+      <rect x="248" y="306" width="16" height="6" fill="#facc15"/>
+    
+  </g>
+
+  <!-- Head & Unique Tactical Headgear -->
+  <g>
+    
+      <!-- Balaclava & Armored Mandible -->
+      <path d="M148 134 C148 96 252 96 252 134 L252 196 C252 226 226 242 200 242 C174 242 148 226 148 196 Z" fill="#1b1c20" stroke="#0b0f16" stroke-width="3"/>
+      <!-- Heavy Mandible Face Guard -->
+      <path d="M150 180 L176 190 L224 190 L250 180 L242 226 Q200 246 158 226 Z" fill="#2e2a28" stroke="#0f172a" stroke-width="2.5"/>
+      <g stroke="#0f172a" stroke-width="3">
+        <line x1="184" y1="204" x2="184" y2="226"/>
+        <line x1="195" y1="204" x2="195" y2="228"/>
+        <line x1="205" y1="204" x2="205" y2="228"/>
+        <line x1="216" y1="204" x2="216" y2="226"/>
+      </g>
+      <!-- Assault Helmet + Smoked Red-Glint Visor -->
+      <path d="M128 152 C126 74 274 74 272 152 L254 166 L248 140 L152 140 L146 166 Z" fill="url(#helm_breacher)" stroke="#0d1117" stroke-width="3"/>
+      <path d="M132 148 C132 78 268 78 268 148" fill="none" stroke="url(#rim_breacher)" stroke-width="3.5"/>
+      <!-- Flip-down Ballistic Visor -->
+      <path d="M146 144 Q200 132 254 144 L248 184 Q200 194 152 184 Z" fill="#111827" stroke="#64748b" stroke-width="2.5"/>
+      <path d="M156 152 Q200 144 244 152 L238 170 Q200 176 162 170 Z" fill="#ef4444" opacity="0.45" filter="url(#glow_breacher)"/>
+      <rect x="180" y="96" width="40" height="22" rx="4" fill="#27272a" stroke="#ef4444" stroke-width="1.5"/>
+    
+  </g>
+
+  
+  <!-- Cinematic Bottom Vignette -->
+  <rect x="0" y="325" width="400" height="75" fill="url(#fadeBottom_breacher)"/>
+</svg>

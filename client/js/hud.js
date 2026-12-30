@@ -59,6 +59,7 @@ export class TacticalHUD {
       bloodOverlay: document.getElementById('blood-overlay'),
       buffOverlay: document.getElementById('buff-overlay'),
 
+      opAvatar: document.getElementById('hud-op-avatar'),
       opCodeBadge: document.getElementById('hud-op-badge'),
       hpVal: document.getElementById('hp-val'),
       hpBar: document.getElementById('hp-bar-fill'),
@@ -74,20 +75,24 @@ export class TacticalHUD {
       skillBarFill: document.getElementById('skill-bar-fill'),
 
       slotPrimary: document.getElementById('slot-primary'),
+      slotPrimaryImg: document.getElementById('slot-primary-img'),
       slotPrimaryName: document.getElementById('slot-primary-name'),
       slotSecondary: document.getElementById('slot-secondary'),
+      slotSecondaryImg: document.getElementById('slot-secondary-img'),
       slotSecondaryName: document.getElementById('slot-secondary-name'),
       slotGrenade: document.getElementById('slot-grenade'),
-      slotGrenadeIcon: document.getElementById('slot-grenade-icon'),
+      slotGrenadeImg: document.getElementById('slot-grenade-img'),
       slotGrenadeName: document.getElementById('slot-grenade-name'),
       slotGrenadeCount: document.getElementById('slot-grenade-count'),
 
+      activeWeaponImg: document.getElementById('hud-active-weapon-img'),
       weaponName: document.getElementById('weapon-name'),
       ammoCur: document.getElementById('ammo-cur'),
       ammoMax: document.getElementById('ammo-max'),
       reloadBanner: document.getElementById('reload-banner'),
 
       deathOverlay: document.getElementById('death-overlay'),
+      deathKillerAvatar: document.getElementById('death-killer-avatar'),
       deathKiller: document.getElementById('death-killer'),
       deathWeapon: document.getElementById('death-weapon'),
       deathCountdown: document.getElementById('death-countdown'),
@@ -214,19 +219,24 @@ export class TacticalHUD {
       card.style.setProperty('--op-accent', op.accentColor);
 
       card.innerHTML = `
-        <div class="op-card-top">
-          <span class="op-code">${op.code}</span>
-          <span class="op-role">${op.roleTh}</span>
+        <div class="op-portrait-wrap">
+          <img class="op-portrait-img" src="${op.image}" alt="${op.name}" loading="lazy" />
+          <div class="op-card-top">
+            <span class="op-code">${op.code}</span>
+            <span class="op-role">${op.roleTh}</span>
+          </div>
         </div>
-        <div class="op-name">${op.name}</div>
-        <div class="op-weapon">${op.weapon.name}</div>
-        <div class="op-skill-line">
-          <span class="op-skill-ico">${op.skill.icon}</span>
-          <span class="op-skill-title">${op.skill.nameTh}</span>
-        </div>
-        <div class="op-stats-mini">
-          <span>HP ${op.maxHp}</span>
-          <span>CD ${op.skill.cooldown}s</span>
+        <div class="op-card-body">
+          <div class="op-name">${op.name}</div>
+          <div class="op-weapon">${op.weapon.name}</div>
+          <div class="op-skill-line">
+            <span class="op-skill-ico">${op.skill.icon}</span>
+            <span class="op-skill-title">${op.skill.nameTh}</span>
+          </div>
+          <div class="op-stats-mini">
+            <span>HP ${op.maxHp}</span>
+            <span>CD ${op.skill.cooldown}s</span>
+          </div>
         </div>
       `;
 
@@ -247,12 +257,14 @@ export class TacticalHUD {
       btn.title = w.descTh;
       const dmgTxt = w.pellets > 1 ? `${w.damage}×${w.pellets}` : `${w.damage}`;
       btn.innerHTML = `
-        <div class="wc-top">
-          <span class="wc-cat">${w.category}</span>
-          <span>MAG ${w.magSize}</span>
+        <div class="wc-img-wrap">
+          <img class="wc-img" src="${w.image}" alt="${w.name}" loading="lazy" />
+          <span class="wc-cat-pill">${w.category}</span>
         </div>
-        <div class="wc-name">${w.name}</div>
-        <div class="wc-meta">DMG ${dmgTxt} · ${w.rpm} RPM</div>
+        <div class="wc-info">
+          <div class="wc-name">${w.name}</div>
+          <div class="wc-meta">DMG ${dmgTxt} · ${w.rpm} RPM · ${w.magSize} นัด</div>
+        </div>
       `;
       btn.addEventListener('click', () => this.selectPrimary(w.id));
       primaryEl.appendChild(btn);
@@ -270,11 +282,14 @@ export class TacticalHUD {
           ? `DMG ${w.damage} · วิ่ง +15%`
           : `DMG ${w.damage} · MAG ${w.magSize}${w.auto ? ' · AUTO' : ''}`;
       btn.innerHTML = `
-        <div class="wc-top">
-          <span class="wc-cat">${w.categoryTh}</span>
+        <div class="wc-img-wrap">
+          <img class="wc-img" src="${w.image}" alt="${w.name}" loading="lazy" />
+          <span class="wc-cat-pill">${w.categoryTh}</span>
         </div>
-        <div class="wc-name">${w.name}</div>
-        <div class="wc-meta">${meta}</div>
+        <div class="wc-info">
+          <div class="wc-name">${w.name}</div>
+          <div class="wc-meta">${meta}</div>
+        </div>
       `;
       btn.addEventListener('click', () => this.selectSecondary(w.id));
       secondaryEl.appendChild(btn);
@@ -284,16 +299,18 @@ export class TacticalHUD {
     for (const g of GRENADES) {
       const btn = document.createElement('button');
       btn.type = 'button';
-      btn.className = 'weapon-chip' + (g.id === this.selectedGrenadeId ? ' selected' : '');
+      btn.className = 'weapon-chip grenade-chip' + (g.id === this.selectedGrenadeId ? ' selected' : '');
       btn.dataset.grenadeId = g.id;
       btn.title = g.descTh;
       btn.innerHTML = `
-        <div class="wc-top">
-          <span class="wc-cat">${g.icon} ×${g.maxCount}</span>
-          <span>รัศมี ${g.radius}ม.</span>
+        <div class="wc-img-wrap grenade-img-wrap">
+          <img class="wc-img" src="${g.image}" alt="${g.nameTh}" loading="lazy" />
+          <span class="wc-cat-pill">×${g.maxCount} · ${g.radius}ม.</span>
         </div>
-        <div class="wc-name">${g.nameTh}</div>
-        <div class="wc-meta">${g.name}</div>
+        <div class="wc-info">
+          <div class="wc-name">${g.nameTh}</div>
+          <div class="wc-meta">${g.name}</div>
+        </div>
       `;
       btn.addEventListener('click', () => this.selectGrenade(g.id));
       grenadeEl.appendChild(btn);
@@ -352,12 +369,13 @@ export class TacticalHUD {
     const pDmg = primary.pellets > 1 ? `${primary.damage}×${primary.pellets}` : `${primary.damage}`;
 
     this._el.selectedOpSummary.innerHTML = `
-      <div class="summary-header" style="border-left: 4px solid ${op.accentColor}; padding-left: 12px;">
-        <div>
+      <div class="summary-hero" style="border-color: ${op.accentColor};">
+        <img class="summary-hero-img" src="${op.image}" alt="${op.name}" />
+        <div class="summary-hero-meta">
           <div class="summary-code">${op.code} // ${op.role} (${op.roleTh})</div>
           <div class="summary-name">${op.name}</div>
+          <div class="summary-weapon-tag">HP ${op.maxHp} · ความเร็ว ${spdPct}%</div>
         </div>
-        <div class="summary-weapon-tag">HP ${op.maxHp} · ${spdPct}%</div>
       </div>
       <div class="summary-skill">
         <div class="summary-skill-name">${op.skill.icon} สกิล [E]: ${op.skill.nameTh} (${op.skill.cooldown}s)</div>
@@ -365,26 +383,40 @@ export class TacticalHUD {
       </div>
       <div class="summary-loadout-list">
         <div class="summary-loadout-row">
-          <span>[1] ปืนหลัก (${primary.category})</span>
-          <strong>${primary.name} (DMG ${pDmg})</strong>
+          <img class="summary-item-img" src="${primary.image}" alt="${primary.name}" />
+          <div class="summary-item-meta">
+            <span>[1] ปืนหลัก · ${primary.category}</span>
+            <strong>${primary.name}</strong>
+            <small>DMG ${pDmg} · ${primary.rpm} RPM · ${primary.magSize} นัด</small>
+          </div>
         </div>
         <div class="summary-loadout-row">
-          <span>[2] อาวุธสั้น (${secondary.categoryTh})</span>
-          <strong>${secondary.name}</strong>
+          <img class="summary-item-img" src="${secondary.image}" alt="${secondary.name}" />
+          <div class="summary-item-meta">
+            <span>[2] อาวุธสั้น · ${secondary.categoryTh}</span>
+            <strong>${secondary.name}</strong>
+            <small>${secondary.descTh}</small>
+          </div>
         </div>
         <div class="summary-loadout-row">
-          <span>[G] ระเบิด (×${grenade.maxCount})</span>
-          <strong>${grenade.icon} ${grenade.nameTh}</strong>
+          <img class="summary-item-img grenade-thumb-lg" src="${grenade.image}" alt="${grenade.nameTh}" />
+          <div class="summary-item-meta">
+            <span>[G] ระเบิด (×${grenade.maxCount})</span>
+            <strong>${grenade.nameTh}</strong>
+            <small>${grenade.descTh}</small>
+          </div>
         </div>
-      </div>
-      <div class="summary-bars">
-        <div><span>ปืนหลัก</span><strong>${primary.rpm} RPM / ${primary.magSize} นัด</strong></div>
-        <div><span>ระเบิด</span><strong>${grenade.descTh.slice(0, 26)}...</strong></div>
       </div>
     `;
 
     if (this._el.modalLoadoutPreview) {
-      this._el.modalLoadoutPreview.innerHTML = `ชุดที่เลือก: <strong>${op.name}</strong> · [1] <strong>${primary.name}</strong> · [2] <strong>${secondary.name}</strong> · [G] <strong>${grenade.icon} ${grenade.nameTh}</strong>`;
+      this._el.modalLoadoutPreview.innerHTML = `
+        <img class="preview-mini-op" src="${op.image}" alt="${op.name}" style="border-color:${op.accentColor};" />
+        <img class="preview-mini-wpn" src="${primary.image}" alt="${primary.name}" />
+        <img class="preview-mini-wpn" src="${secondary.image}" alt="${secondary.name}" />
+        <img class="preview-mini-grn" src="${grenade.image}" alt="${grenade.nameTh}" />
+        <span><strong>${op.name}</strong> · ${primary.name} + ${secondary.name} + ${grenade.nameTh}</span>
+      `;
     }
   }
 
@@ -470,6 +502,16 @@ export class TacticalHUD {
   showDeathInfo(ev) {
     this._el.deathKiller.textContent = ev.killerName || 'ENEMY';
     this._el.deathWeapon.textContent = `${ev.weaponName || 'WEAPON'}${ev.headshot ? ' (HEADSHOT)' : ''}`;
+    if (this._el.deathKillerAvatar) {
+      if (ev.killerOperator) {
+        const kop = getOperator(ev.killerOperator);
+        this._el.deathKillerAvatar.src = kop.image;
+        this._el.deathKillerAvatar.style.borderColor = kop.accentColor;
+        this._el.deathKillerAvatar.classList.remove('hidden');
+      } else {
+        this._el.deathKillerAvatar.classList.add('hidden');
+      }
+    }
   }
 
   update(dt, state, me, localPos, localYaw, isAds, isMoving, isSprinting, myId) {
@@ -585,7 +627,11 @@ export class TacticalHUD {
       this._el.buffOverlay.style.boxShadow = 'none';
     }
 
-    // Health, Armor & Operator Badge
+    // Health, Armor & Operator Badge + Portrait
+    if (this._el.opAvatar) {
+      if (!this._el.opAvatar.src.endsWith(op.image)) this._el.opAvatar.src = op.image;
+      this._el.opAvatar.style.borderColor = op.accentColor;
+    }
     this._el.opCodeBadge.textContent = `${op.name} // ${op.roleTh}`;
     this._el.opCodeBadge.style.borderColor = op.accentColor;
     this._el.hpVal.textContent = `${me.hp}`;
@@ -638,8 +684,16 @@ export class TacticalHUD {
     this._el.slotSecondary.classList.toggle('active', isSec);
     this._el.slotPrimaryName.textContent = primaryW.name;
     this._el.slotSecondaryName.textContent = secondaryW.name;
+    if (this._el.slotPrimaryImg && !this._el.slotPrimaryImg.src.endsWith(primaryW.image)) {
+      this._el.slotPrimaryImg.src = primaryW.image;
+    }
+    if (this._el.slotSecondaryImg && !this._el.slotSecondaryImg.src.endsWith(secondaryW.image)) {
+      this._el.slotSecondaryImg.src = secondaryW.image;
+    }
 
-    this._el.slotGrenadeIcon.textContent = grenadeObj.icon;
+    if (this._el.slotGrenadeImg && !this._el.slotGrenadeImg.src.endsWith(grenadeObj.image)) {
+      this._el.slotGrenadeImg.src = grenadeObj.image;
+    }
     this._el.slotGrenadeName.textContent = grenadeObj.nameTh;
     const gCount = me.grenadeCount ?? 0;
     this._el.slotGrenadeCount.textContent =
@@ -647,6 +701,9 @@ export class TacticalHUD {
     this._el.slotGrenade.classList.toggle('empty', gCount <= 0);
     this._el.slotGrenade.classList.toggle('cooldown', gCount > 0 && me.grenadeCooldown > 0);
 
+    if (this._el.activeWeaponImg && !this._el.activeWeaponImg.src.endsWith(activeW.image)) {
+      this._el.activeWeaponImg.src = activeW.image;
+    }
     this._el.weaponName.textContent = `${activeW.name} (${isSec ? 'อาวุธสั้น' : 'ปืนหลัก'})`;
     if (activeW.type === 'melee') {
       this._el.ammoCur.textContent = '∞';

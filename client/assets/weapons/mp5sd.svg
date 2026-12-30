@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 220" width="480" height="220">
+  <defs>
+    <radialGradient id="wbg_mp5sd" cx="50%" cy="50%" r="62%">
+      <stop offset="0%" stop-color="#8b5cf6" stop-opacity="0.22"/>
+      <stop offset="52%" stop-color="#151f2e" stop-opacity="1"/>
+      <stop offset="100%" stop-color="#0d1420" stop-opacity="1"/>
+    </radialGradient>
+    <linearGradient id="steel_mp5sd" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#525d6b"/>
+      <stop offset="35%" stop-color="#2b323b"/>
+      <stop offset="100%" stop-color="#15191f"/>
+    </linearGradient>
+    <linearGradient id="dark_mp5sd" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#353d47"/>
+      <stop offset="100%" stop-color="#12161b"/>
+    </linearGradient>
+    <linearGradient id="chrome_mp5sd" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#f1f5f9"/>
+      <stop offset="42%" stop-color="#94a3b8"/>
+      <stop offset="65%" stop-color="#cbd5e1"/>
+      <stop offset="100%" stop-color="#475569"/>
+    </linearGradient>
+    <linearGradient id="wood_mp5sd" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#8b5a2b"/>
+      <stop offset="50%" stop-color="#6b3e1d"/>
+      <stop offset="100%" stop-color="#472812"/>
+    </linearGradient>
+    <linearGradient id="fde_mp5sd" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#bfa67a"/>
+      <stop offset="55%" stop-color="#9a825a"/>
+      <stop offset="100%" stop-color="#6e5a3b"/>
+    </linearGradient>
+    <linearGradient id="olive_mp5sd" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#657554"/>
+      <stop offset="55%" stop-color="#48543d"/>
+      <stop offset="100%" stop-color="#2c3425"/>
+    </linearGradient>
+    <filter id="wsh_mp5sd" x="-10%" y="-10%" width="120%" height="130%">
+      <feDropShadow dx="0" dy="8" stdDeviation="6" flood-color="#000000" flood-opacity="0.65"/>
+    </filter>
+  </defs>
+  <rect width="480" height="220" fill="url(#wbg_mp5sd)"/>
+  <g opacity="0.08" stroke="#94a3b8" stroke-width="1">
+    <line x1="0" y1="110" x2="480" y2="110" stroke-dasharray="6 6"/>
+    <line x1="240" y1="0" x2="240" y2="220" stroke-dasharray="6 6"/>
+  </g>
+  <g filter="url(#wsh_mp5sd)">
+    
+    <!-- Retractable Collapsed Stock -->
+    <rect x="64" y="88" width="16" height="46" rx="3" fill="url(#dark_mp5sd)" stroke="#090d14" stroke-width="2"/>
+    <rect x="80" y="96" width="60" height="8" fill="#475569"/>
+    <rect x="80" y="114" width="60" height="6" fill="#475569"/>
+    <!-- Compact SMG Receiver -->
+    <path d="M140 84 L268 84 L268 122 L140 122 Z" fill="url(#steel_mp5sd)" stroke="#090d14" stroke-width="2"/>
+    <!-- Pistol Grip -->
+    <polygon points="154,122 178,122 164,170 142,166" fill="url(#dark_mp5sd)" stroke="#090d14" stroke-width="2"/>
+    <!-- Slim Curved 9mm SMG Magazine -->
+    <path d="M226 122 L250 122 Q256 154 270 184 L246 190 Q232 158 226 122 Z" fill="url(#dark_mp5sd)" stroke="#090d14" stroke-width="2"/>
+    <!-- Ribbed Rubber Handguard -->
+    <rect x="268" y="88" width="76" height="28" rx="6" fill="#1a1f26" stroke="#090d14" stroke-width="2"/>
+    <line x1="278" y1="90" x2="278" y2="114" stroke="#334155" stroke-width="2.5"/><line x1="289" y1="90" x2="289" y2="114" stroke="#334155" stroke-width="2.5"/><line x1="300" y1="90" x2="300" y2="114" stroke="#334155" stroke-width="2.5"/><line x1="311" y1="90" x2="311" y2="114" stroke="#334155" stroke-width="2.5"/><line x1="322" y1="90" x2="322" y2="114" stroke="#334155" stroke-width="2.5"/><line x1="333" y1="90" x2="333" y2="114" stroke="#334155" stroke-width="2.5"/>
+    <!-- Thick Cylindrical Integral Suppressor -->
+    <rect x="344" y="88" width="96" height="24" rx="5" fill="url(#dark_mp5sd)" stroke="#090d14" stroke-width="2"/>
+    <line x1="354" y1="94" x2="432" y2="94" stroke="#64748b" stroke-width="1.5" opacity="0.5"/>
+    <!-- Low-Profile Red Dot -->
+    <rect x="184" y="66" width="44" height="18" rx="3" fill="url(#dark_mp5sd)" stroke="#090d14" stroke-width="2"/>
+    <circle cx="206" cy="75" r="2.8" fill="#a78bfa"/>
+  
+  </g>
+</svg>

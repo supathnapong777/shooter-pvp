@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 240" width="360" height="240">
+  <defs>
+    <radialGradient id="gbg_incendiary" cx="50%" cy="52%" r="60%">
+      <stop offset="0%" stop-color="#f97316" stop-opacity="0.3"/>
+      <stop offset="55%" stop-color="#151f2e" stop-opacity="1"/>
+      <stop offset="100%" stop-color="#0d1420" stop-opacity="1"/>
+    </radialGradient>
+    <filter id="gsh_incendiary" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="10" stdDeviation="7" flood-color="#000000" flood-opacity="0.65"/>
+    </filter>
+    <filter id="gglow_incendiary" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="5" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+  <rect width="360" height="240" fill="url(#gbg_incendiary)"/>
+  <g filter="url(#gsh_incendiary)">
+    
+    <defs>
+      <linearGradient id="fireCyl" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0%" stop-color="#1c1917"/>
+        <stop offset="40%" stop-color="#44403c"/>
+        <stop offset="100%" stop-color="#0c0a09"/>
+      </linearGradient>
+    </defs>
+    <!-- Fiery Glow & Rising Embers Behind -->
+    <g filter="url(#gglow_incendiary)">
+      <ellipse cx="180" cy="186" rx="88" ry="26" fill="#ea580c" opacity="0.45"/>
+      <circle cx="116" cy="96" r="3.5" fill="#fb923c"/><circle cx="246" cy="84" r="4" fill="#facc15"/>
+      <circle cx="256" cy="148" r="3" fill="#f97316"/><circle cx="106" cy="152" r="3" fill="#facc15"/>
+    </g>
+    <g transform="translate(180,124) rotate(-8) translate(-180,-124)">
+      <!-- Safety Spoon -->
+      <path d="M180 42 L222 44 C238 50 240 120 232 178 L220 176 C226 122 224 62 214 58 L180 56 Z" fill="#57534e" stroke="#0d1117" stroke-width="2.5"/>
+      <!-- AN-M14 Charcoal Thermite Canister -->
+      <rect x="134" y="72" width="88" height="136" rx="8" fill="url(#fireCyl)" stroke="#0d1117" stroke-width="3"/>
+      <!-- Glowing Orange-Red Hazard Band -->
+      <rect x="134" y="122" width="88" height="30" fill="#f97316" stroke="#0d1117" stroke-width="2"/>
+      <!-- Glowing Thermite Vents -->
+      <rect x="148" y="92" width="14" height="18" rx="3" fill="#facc15" filter="url(#gglow_incendiary)"/>
+      <rect x="171" y="92" width="14" height="18" rx="3" fill="#facc15" filter="url(#gglow_incendiary)"/>
+      <rect x="194" y="92" width="14" height="18" rx="3" fill="#facc15" filter="url(#gglow_incendiary)"/>
+      <rect x="148" y="168" width="60" height="12" rx="3" fill="#ef4444" opacity="0.85"/>
+      <!-- Fuse & Pull Ring -->
+      <rect x="158" y="42" width="40" height="30" rx="5" fill="#52525b" stroke="#0d1117" stroke-width="2.5"/>
+      <circle cx="214" cy="68" r="20" fill="none" stroke="#fdba74" stroke-width="5"/>
+    </g>
+  
+  </g>
+</svg>

@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 220" width="480" height="220">
+  <defs>
+    <radialGradient id="wbg_m870" cx="50%" cy="50%" r="62%">
+      <stop offset="0%" stop-color="#ef4444" stop-opacity="0.22"/>
+      <stop offset="52%" stop-color="#151f2e" stop-opacity="1"/>
+      <stop offset="100%" stop-color="#0d1420" stop-opacity="1"/>
+    </radialGradient>
+    <linearGradient id="steel_m870" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#525d6b"/>
+      <stop offset="35%" stop-color="#2b323b"/>
+      <stop offset="100%" stop-color="#15191f"/>
+    </linearGradient>
+    <linearGradient id="dark_m870" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#353d47"/>
+      <stop offset="100%" stop-color="#12161b"/>
+    </linearGradient>
+    <linearGradient id="chrome_m870" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#f1f5f9"/>
+      <stop offset="42%" stop-color="#94a3b8"/>
+      <stop offset="65%" stop-color="#cbd5e1"/>
+      <stop offset="100%" stop-color="#475569"/>
+    </linearGradient>
+    <linearGradient id="wood_m870" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#8b5a2b"/>
+      <stop offset="50%" stop-color="#6b3e1d"/>
+      <stop offset="100%" stop-color="#472812"/>
+    </linearGradient>
+    <linearGradient id="fde_m870" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#bfa67a"/>
+      <stop offset="55%" stop-color="#9a825a"/>
+      <stop offset="100%" stop-color="#6e5a3b"/>
+    </linearGradient>
+    <linearGradient id="olive_m870" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#657554"/>
+      <stop offset="55%" stop-color="#48543d"/>
+      <stop offset="100%" stop-color="#2c3425"/>
+    </linearGradient>
+    <filter id="wsh_m870" x="-10%" y="-10%" width="120%" height="130%">
+      <feDropShadow dx="0" dy="8" stdDeviation="6" flood-color="#000000" flood-opacity="0.65"/>
+    </filter>
+  </defs>
+  <rect width="480" height="220" fill="url(#wbg_m870)"/>
+  <g opacity="0.08" stroke="#94a3b8" stroke-width="1">
+    <line x1="0" y1="110" x2="480" y2="110" stroke-dasharray="6 6"/>
+    <line x1="240" y1="0" x2="240" y2="220" stroke-dasharray="6 6"/>
+  </g>
+  <g filter="url(#wsh_m870)">
+    
+    <!-- Combat Shotgun Stock & Pistol Grip -->
+    <path d="M36 106 L138 94 L152 126 L128 172 L106 168 L118 128 L36 146 Z" fill="url(#dark_m870)" stroke="#090d14" stroke-width="2.5"/>
+    <!-- Steel Receiver & Ejection Port -->
+    <rect x="138" y="88" width="116" height="34" rx="4" fill="url(#steel_m870)" stroke="#090d14" stroke-width="2.5"/>
+    <rect x="184" y="95" width="38" height="11" rx="2" fill="#94a3b8" opacity="0.6"/>
+    <!-- Long Upper Barrel -->
+    <rect x="254" y="89" width="194" height="13" rx="2" fill="url(#steel_m870)" stroke="#090d14" stroke-width="2"/>
+    <!-- Underbarrel Tube Magazine -->
+    <rect x="254" y="105" width="166" height="12" rx="3" fill="url(#dark_m870)" stroke="#090d14" stroke-width="2"/>
+    <!-- Ribbed Tactical Pump Forend -->
+    <rect x="282" y="102" width="84" height="24" rx="4" fill="#252a32" stroke="#090d14" stroke-width="2"/>
+    <line x1="292" y1="104" x2="292" y2="124" stroke="#475569" stroke-width="3"/><line x1="304" y1="104" x2="304" y2="124" stroke="#475569" stroke-width="3"/><line x1="316" y1="104" x2="316" y2="124" stroke="#475569" stroke-width="3"/><line x1="328" y1="104" x2="328" y2="124" stroke="#475569" stroke-width="3"/><line x1="340" y1="104" x2="340" y2="124" stroke="#475569" stroke-width="3"/><line x1="352" y1="104" x2="352" y2="124" stroke="#475569" stroke-width="3"/>
+    <!-- Ghost Ring Sight & Shell Holder on Side -->
+    <rect x="164" y="80" width="24" height="8" rx="2" fill="#1e242c"/>
+    <rect x="152" y="102" width="8" height="18" rx="1.5" fill="#dc2626" stroke="#0f172a" stroke-width="1"/><rect x="164" y="102" width="8" height="18" rx="1.5" fill="#dc2626" stroke="#0f172a" stroke-width="1"/><rect x="176" y="102" width="8" height="18" rx="1.5" fill="#dc2626" stroke="#0f172a" stroke-width="1"/><rect x="188" y="102" width="8" height="18" rx="1.5" fill="#dc2626" stroke="#0f172a" stroke-width="1"/>
+  
+  </g>
+</svg>

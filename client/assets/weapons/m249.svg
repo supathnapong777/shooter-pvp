@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 220" width="480" height="220">
+  <defs>
+    <radialGradient id="wbg_m249" cx="50%" cy="50%" r="62%">
+      <stop offset="0%" stop-color="#64748b" stop-opacity="0.22"/>
+      <stop offset="52%" stop-color="#151f2e" stop-opacity="1"/>
+      <stop offset="100%" stop-color="#0d1420" stop-opacity="1"/>
+    </radialGradient>
+    <linearGradient id="steel_m249" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#525d6b"/>
+      <stop offset="35%" stop-color="#2b323b"/>
+      <stop offset="100%" stop-color="#15191f"/>
+    </linearGradient>
+    <linearGradient id="dark_m249" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#353d47"/>
+      <stop offset="100%" stop-color="#12161b"/>
+    </linearGradient>
+    <linearGradient id="chrome_m249" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#f1f5f9"/>
+      <stop offset="42%" stop-color="#94a3b8"/>
+      <stop offset="65%" stop-color="#cbd5e1"/>
+      <stop offset="100%" stop-color="#475569"/>
+    </linearGradient>
+    <linearGradient id="wood_m249" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#8b5a2b"/>
+      <stop offset="50%" stop-color="#6b3e1d"/>
+      <stop offset="100%" stop-color="#472812"/>
+    </linearGradient>
+    <linearGradient id="fde_m249" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#bfa67a"/>
+      <stop offset="55%" stop-color="#9a825a"/>
+      <stop offset="100%" stop-color="#6e5a3b"/>
+    </linearGradient>
+    <linearGradient id="olive_m249" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#657554"/>
+      <stop offset="55%" stop-color="#48543d"/>
+      <stop offset="100%" stop-color="#2c3425"/>
+    </linearGradient>
+    <filter id="wsh_m249" x="-10%" y="-10%" width="120%" height="130%">
+      <feDropShadow dx="0" dy="8" stdDeviation="6" flood-color="#000000" flood-opacity="0.65"/>
+    </filter>
+  </defs>
+  <rect width="480" height="220" fill="url(#wbg_m249)"/>
+  <g opacity="0.08" stroke="#94a3b8" stroke-width="1">
+    <line x1="0" y1="110" x2="480" y2="110" stroke-dasharray="6 6"/>
+    <line x1="240" y1="0" x2="240" y2="220" stroke-dasharray="6 6"/>
+  </g>
+  <g filter="url(#wsh_m249)">
+    
+    <!-- Heavy Tubular Stock -->
+    <path d="M28 84 L118 88 L118 118 L48 122 L42 142 L28 142 Z" fill="url(#dark_m249)" stroke="#090d14" stroke-width="2"/>
+    <!-- Heavy Feed-Tray Receiver -->
+    <path d="M118 78 L286 78 L286 126 L118 126 Z" fill="url(#steel_m249)" stroke="#090d14" stroke-width="2.5"/>
+    <!-- Carry Handle -->
+    <path d="M244 78 L254 58 L294 58 L294 68 L260 68 L256 78 Z" fill="#272e36" stroke="#090d14" stroke-width="2"/>
+    <!-- Grip -->
+    <polygon points="134,126 158,126 146,172 124,168" fill="url(#dark_m249)" stroke="#090d14" stroke-width="2"/>
+    <!-- Large Olive Box Magazine -->
+    <rect x="184" y="126" width="66" height="58" rx="4" fill="url(#olive_m249)" stroke="#090d14" stroke-width="2.5"/>
+    <!-- Golden Brass Ammo Belt Feeding into Receiver -->
+    <g>
+      <rect x="196" y="104" width="7" height="22" rx="1.5" fill="#eab308" stroke="#18181b" stroke-width="1.2"/><rect x="206" y="104" width="7" height="22" rx="1.5" fill="#eab308" stroke="#18181b" stroke-width="1.2"/><rect x="216" y="104" width="7" height="22" rx="1.5" fill="#eab308" stroke="#18181b" stroke-width="1.2"/><rect x="226" y="104" width="7" height="22" rx="1.5" fill="#eab308" stroke="#18181b" stroke-width="1.2"/><rect x="236" y="104" width="7" height="22" rx="1.5" fill="#eab308" stroke="#18181b" stroke-width="1.2"/>
+    </g>
+    <!-- Vented Barrel Heatshield & Long Barrel -->
+    <rect x="286" y="84" width="96" height="26" rx="3" fill="url(#dark_m249)" stroke="#090d14" stroke-width="2"/>
+    <circle cx="298" cy="97" r="4" fill="#0f141c"/><circle cx="312" cy="97" r="4" fill="#0f141c"/><circle cx="326" cy="97" r="4" fill="#0f141c"/><circle cx="340" cy="97" r="4" fill="#0f141c"/><circle cx="354" cy="97" r="4" fill="#0f141c"/><circle cx="368" cy="97" r="4" fill="#0f141c"/>
+    <rect x="382" y="92" width="60" height="10" fill="url(#steel_m249)" stroke="#090d14" stroke-width="1.5"/>
+    <rect x="442" y="89" width="18" height="16" rx="2" fill="#1e242c"/>
+    <!-- Folded Bipod -->
+    <line x1="366" y1="112" x2="318" y2="146" stroke="#475569" stroke-width="6" stroke-linecap="round"/>
+    <!-- Optic -->
+    <rect x="158" y="60" width="54" height="18" rx="3" fill="url(#dark_m249)" stroke="#090d14" stroke-width="2"/>
+  
+  </g>
+</svg>

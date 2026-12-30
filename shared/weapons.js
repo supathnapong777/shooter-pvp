@@ -458,9 +458,24 @@ export const GRENADES = [
   },
 ];
 
-export const PRIMARY_MAP = Object.fromEntries(PRIMARY_WEAPONS.map((w) => [w.id, w]));
-export const SECONDARY_MAP = Object.fromEntries(SECONDARY_WEAPONS.map((w) => [w.id, w]));
-export const GRENADE_MAP = Object.fromEntries(GRENADES.map((g) => [g.id, g]));
+export const PRIMARY_MAP = Object.fromEntries(
+  PRIMARY_WEAPONS.map((w) => {
+    w.image = `/assets/weapons/${w.id}.svg`;
+    return [w.id, w];
+  })
+);
+export const SECONDARY_MAP = Object.fromEntries(
+  SECONDARY_WEAPONS.map((w) => {
+    w.image = `/assets/weapons/${w.id}.svg`;
+    return [w.id, w];
+  })
+);
+export const GRENADE_MAP = Object.fromEntries(
+  GRENADES.map((g) => {
+    g.image = `/assets/grenades/${g.id}.svg`;
+    return [g.id, g];
+  })
+);
 
 export function getPrimaryWeapon(id) {
   return PRIMARY_MAP[id] || PRIMARY_WEAPONS[0];

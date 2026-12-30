@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 240" width="360" height="240">
+  <defs>
+    <radialGradient id="gbg_frag" cx="50%" cy="52%" r="60%">
+      <stop offset="0%" stop-color="#84cc16" stop-opacity="0.3"/>
+      <stop offset="55%" stop-color="#151f2e" stop-opacity="1"/>
+      <stop offset="100%" stop-color="#0d1420" stop-opacity="1"/>
+    </radialGradient>
+    <filter id="gsh_frag" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="10" stdDeviation="7" flood-color="#000000" flood-opacity="0.65"/>
+    </filter>
+    <filter id="gglow_frag" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="5" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+  <rect width="360" height="240" fill="url(#gbg_frag)"/>
+  <g filter="url(#gsh_frag)">
+    
+    <defs>
+      <radialGradient id="fragBody" cx="38%" cy="35%" r="65%">
+        <stop offset="0%" stop-color="#7c9a45"/>
+        <stop offset="55%" stop-color="#4d6428"/>
+        <stop offset="100%" stop-color="#222d11"/>
+      </radialGradient>
+    </defs>
+    <g transform="translate(180,126) rotate(-8) translate(-180,-126)">
+      <!-- Safety Lever Spoon -->
+      <path d="M174 42 L222 44 C244 48 250 108 240 166 L228 164 C236 112 232 62 214 58 L174 56 Z" fill="#4f5f35" stroke="#0d1117" stroke-width="2.5"/>
+      <!-- Spherical M67 Olive Body -->
+      <circle cx="176" cy="144" r="66" fill="url(#fragBody)" stroke="#0d1117" stroke-width="3"/>
+      <path d="M111 144 Q176 154 241 144" fill="none" stroke="#2c3a16" stroke-width="3"/>
+      <!-- Metallic Top Fuse Head -->
+      <rect x="156" y="42" width="40" height="36" rx="5" fill="#64748b" stroke="#0d1117" stroke-width="2.5"/>
+      <rect x="164" y="72" width="24" height="14" fill="#475569" stroke="#0d1117" stroke-width="2"/>
+      <!-- Steel Pull Ring Pin -->
+      <circle cx="212" cy="70" r="22" fill="none" stroke="#cbd5e1" stroke-width="5"/>
+      <circle cx="212" cy="70" r="22" fill="none" stroke="#0f172a" stroke-width="1.5"/>
+    </g>
+  
+  </g>
+</svg>

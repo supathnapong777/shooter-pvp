@@ -263,7 +263,12 @@ export const OPERATORS = [
   },
 ];
 
-export const OPERATOR_MAP = Object.fromEntries(OPERATORS.map((op) => [op.id, op]));
+export const OPERATOR_MAP = Object.fromEntries(
+  OPERATORS.map((op) => {
+    op.image = `/assets/operators/${op.id}.svg`;
+    return [op.id, op];
+  })
+);
 
 export function getOperator(id) {
   return OPERATOR_MAP[id] || OPERATORS[0];
