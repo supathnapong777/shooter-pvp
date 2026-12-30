@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>STRIKE PROTOCOL // 3D Military PvP FPS (10 Operators)</title>
+  <link rel="stylesheet" href="/css/style.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "/vendor/three/three.module.js"
+      }
+    }
+  </script>
+</head>
+<body>
+  <canvas id="game-canvas"></canvas>
+
+  <!-- ==================== TACTICAL LOBBY OVERLAY ==================== -->
+  <div id="lobby-overlay" class="overlay-backdrop">
+    <div class="lobby-container">
+      <header class="lobby-header">
+        <div class="brand">
+          <div class="brand-tag">TACTICAL 3D FPS // OUTPOST ECHO</div>
+          <h1>STRIKE PROTOCOL</h1>
+          <p class="brand-sub">เกมยิง 3D แนวทหาร PvP ออนไลน์ + บอทฝึกซ้อม พร้อม 10 ตัวละคร 10 สกิลประจำตัว</p>
+        </div>
+        <div class="lobby-controls-row">
+          <label class="field">
+            <span>CALLSIGN (ชื่อทหาร)</span>
+            <input id="callsign-input" type="text" maxlength="16" value="GHOST-TH" placeholder="ใส่ชื่อ..." />
+          </label>
+          <label class="field">
+            <span>GAME MODE</span>
+            <select id="mode-select">
+              <option value="tdm">Team Deathmatch (TDM 30 Kills)</option>
+              <option value="ffa">Free-For-All (FFA 20 Kills)</option>
+            </select>
+          </label>
+          <label class="field field-range">
+            <span>BOTS: <strong id="bot-count-val">5</strong> ตัว</span>
+            <input id="bot-count-input" type="range" min="0" max="9" value="5" />
+          </label>
+        </div>
+      </header>
+
+      <div class="lobby-body">
+        <section class="op-select-section">
+          <div class="section-title">เลือกตัวละครทหาร (10 OPERATORS — 10 SIGNATURE SKILLS)</div>
+          <div id="lobby-operator-grid" class="op-grid"></div>
+        </section>
+
+        <aside class="op-detail-panel">
+          <div id="selected-op-summary"></div>
+          <div class="controls-legend">
+            <div class="legend-title">ปุ่มควบคุม (CONTROLS)</div>
+            <div class="legend-grid">
+              <span><b>WASD</b> เดิน</span>
+              <span><b>SHIFT</b> วิ่งไว</span>
+              <span><b>SPACE</b> กระโดด</span>
+              <span><b>C / CTRL</b> หมอบ</span>
+              <span><b>คลิกซ้าย</b> ยิง</span>
+              <span><b>คลิกขวา</b> เล็งศูนย์ (ADS)</span>
+              <span><b>R</b> รีโหลด</span>
+              <span><b>E / Q</b> ใช้สกิลประจำตัว</span>
+              <span><b>B</b> เปลี่ยนตัวละคร</span>
+              <span><b>TAB</b> ตารางคะแนน</span>
+            </div>
+          </div>
+          <button id="deploy-btn" class="btn-deploy">DEPLOY — เข้าสู่สนามรบ</button>
+        </aside>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== IN-GAME HUD LAYER ==================== -->
+  <div id="hud-layer" class="hidden">
+    <!-- Full-screen status FX layers -->
+    <div id="flash-overlay"></div>
+    <div id="emp-overlay" class="hidden"><div class="emp-text">⚡ EMP INTERFERENCE — SKILLS OFFLINE ⚡</div></div>
+    <div id="blood-overlay"></div>
+    <div id="buff-overlay"></div>
+
+    <!-- Sniper 4x Scope Overlay -->
+    <div id="scope-overlay" class="hidden">
+      <div class="scope-ring">
+        <div class="scope-line-h"></div>
+        <div class="scope-line-v"></div>
+        <div class="scope-dot"></div>
+      </div>
+    </div>
+
+    <!-- Top Score Bar -->
+    <div class="top-bar">
+      <div id="score-tdm" class="score-pill">
+        <span class="team-alpha">ALPHA <strong id="score-alpha">0</strong></span>
+        <span class="timer-sep" id="match-timer">7:00</span>
+        <span class="team-bravo"><strong id="score-bravo">0</strong> BRAVO</span>
+      </div>
+      <div id="score-ffa" class="score-pill hidden">
+        <span id="ffa-rank-text">RANK #1</span>
+      </div>
+      <div id="mode-pill" class="mode-badge">TDM 30</div>
+    </div>
+
+    <!-- Top-Left Tactical Radar / Minimap -->
+    <div class="minimap-wrap">
+      <canvas id="minimap-canvas" width="168" height="168"></canvas>
+      <div class="minimap-label">RADAR // OUTPOST ECHO</div>
+    </div>
+
+    <!-- Top-Right Kill Feed -->
+    <div id="killfeed" class="killfeed"></div>
+
+    <!-- Center Crosshair, Hitmarker & Damage Arc -->
+    <div id="crosshair" class="crosshair">
+      <span class="ch-line ch-top"></span>
+      <span class="ch-line ch-bottom"></span>
+      <span class="ch-line ch-left"></span>
+      <span class="ch-line ch-right"></span>
+      <span class="ch-dot"></span>
+    </div>
+    <div id="hitmarker" class="hitmarker hidden"></div>
+    <div id="damage-indicator" class="damage-indicator"></div>
+    <div id="toast-banner" class="toast-banner hidden"></div>
+
+    <!-- Bottom-Left Health & Operator Info -->
+    <div class="hud-bottom-left">
+      <div id="hud-op-badge" class="hud-op-badge">STRIKER // จู่โจม</div>
+      <div id="status-pills" class="status-pills"></div>
+      <div class="vital-row">
+        <span class="vital-label">HP</span>
+        <div class="vital-bar"><div id="hp-bar-fill" class="vital-fill"></div></div>
+        <span id="hp-val" class="vital-num">110</span>
+      </div>
+      <div id="armor-row" class="vital-row armor-row hidden">
+        <span class="vital-label">ARM</span>
+        <div class="vital-bar"><div id="armor-bar-fill" class="vital-fill armor-fill"></div></div>
+        <span id="armor-val" class="vital-num">+0</span>
+      </div>
+    </div>
+
+    <!-- Bottom-Center Signature Skill Box -->
+    <div class="hud-bottom-center">
+      <div id="skill-box" class="skill-box ready">
+        <div class="skill-key">E</div>
+        <div id="skill-icon" class="skill-icon">⚡</div>
+        <div class="skill-meta">
+          <div id="skill-name" class="skill-name">เข็มอะดรีนาลีน</div>
+          <div id="skill-status" class="skill-status">READY [E]</div>
+          <div class="skill-bar"><div id="skill-bar-fill" class="skill-bar-fill"></div></div>
+        </div>
+      </div>
+      <div class="quick-hint">[B] เปลี่ยนตัวละคร &nbsp;|&nbsp; [TAB] คะแนน &nbsp;|&nbsp; [ESC] ตั้งค่า</div>
+    </div>
+
+    <!-- Bottom-Right Weapon & Ammo -->
+    <div class="hud-bottom-right">
+      <div id="reload-banner" class="reload-banner hidden">RELOADING...</div>
+      <div id="weapon-name" class="weapon-name">M4A1 Tactical</div>
+      <div class="ammo-readout">
+        <span id="ammo-cur" class="ammo-cur">30</span>
+        <span id="ammo-max" class="ammo-max">/ 30</span>
+      </div>
+    </div>
+
+    <!-- Death / Respawn Overlay -->
+    <div id="death-overlay" class="center-modal hidden">
+      <div class="death-card">
+        <div class="death-title">KILLED IN ACTION</div>
+        <div class="death-sub">ถูกกำจัดโดย <strong id="death-killer">ENEMY</strong> ด้วย <span id="death-weapon">M4A1</span></div>
+        <div id="death-countdown" class="death-timer">เกิดใหม่ใน 3.5 วิ</div>
+        <button id="death-switch-op-btn" class="btn-secondary">เปลี่ยนตัวละคร [B]</button>
+      </div>
+    </div>
+
+    <!-- Pause & Match Config Menu -->
+    <div id="pause-overlay" class="overlay-backdrop hidden">
+      <div class="pause-card">
+        <h2>TACTICAL MENU</h2>
+        <button id="resume-btn" class="btn-deploy">กลับเข้าสู่เกม (RESUME)</button>
+        <div class="pause-btn-row">
+          <button id="pause-op-btn" class="btn-secondary">เปลี่ยนตัวละคร (10 Operators)</button>
+          <button id="pause-team-btn" class="btn-secondary">สลับทีม (Alpha / Bravo)</button>
+        </div>
+        <div class="pause-divider"></div>
+        <div class="pause-settings">
+          <label class="setting-row">
+            <span>ความไวเมาส์ (Sensitivity)</span>
+            <input id="sens-slider" type="range" min="0.0008" max="0.0055" step="0.0002" value="0.0022" />
+          </label>
+          <label class="setting-row">
+            <span>ระดับเสียง (Volume)</span>
+            <input id="vol-slider" type="range" min="0" max="1" step="0.05" value="0.55" />
+          </label>
+        </div>
+        <div class="pause-divider"></div>
+        <div class="pause-match-cfg">
+          <div class="section-title">ตั้งค่าห้อง / โหมดการเล่น</div>
+          <div class="setting-row">
+            <span>โหมด</span>
+            <select id="pause-mode-select">
+              <option value="tdm">Team Deathmatch (TDM)</option>
+              <option value="ffa">Free-For-All (FFA)</option>
+            </select>
+          </div>
+          <div class="setting-row">
+            <span>จำนวนบอท (<strong id="pause-bots-val">5</strong>)</span>
+            <input id="pause-bots-input" type="range" min="0" max="9" value="5" />
+          </div>
+          <button id="apply-match-btn" class="btn-warning">เริ่มแมตช์ใหม่ด้วยค่านี้</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- In-Game Operator Selector Modal -->
+    <div id="operator-modal" class="overlay-backdrop hidden">
+      <div class="op-modal-card">
+        <div class="op-modal-head">
+          <h2>เลือกตัวละครทหาร (10 OPERATORS)</h2>
+          <button id="close-op-modal" class="btn-secondary">ปิด (ESC)</button>
+        </div>
+        <div id="modal-operator-grid" class="op-grid"></div>
+      </div>
+    </div>
+
+    <!-- TAB Scoreboard -->
+    <div id="scoreboard-overlay" class="center-modal hidden">
+      <div class="scoreboard-card">
+        <h3>TACTICAL SCOREBOARD // OUTPOST ECHO</h3>
+        <table>
+          <thead>
+            <tr>
+              <th>TEAM</th>
+              <th>CALLSIGN</th>
+              <th>OPERATOR</th>
+              <th>KILLS</th>
+              <th>DEATHS</th>
+              <th>STREAK</th>
+            </tr>
+          </thead>
+          <tbody id="scoreboard-body"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Match End Victory Screen -->
+    <div id="matchover-overlay" class="overlay-backdrop hidden">
+      <div class="matchover-card">
+        <div class="brand-tag">MATCH CONCLUDED</div>
+        <h2 id="match-winner-title">ALPHA SQUAD VICTORY</h2>
+        <div id="matchover-stats" class="matchover-stats"></div>
+        <div id="match-next-timer" class="match-next-timer">รอบถัดไปเริ่มใน 8 วินาที...</div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="/js/main.js"></script>
+</body>
+</html>
